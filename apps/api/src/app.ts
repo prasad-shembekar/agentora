@@ -11,6 +11,8 @@ import helmet from "helmet";
 import { createLogger } from "./observability/logger.js";
 import { identityRouter } from "./modules/identity/identity.routes.js";
 import { registryRouter } from "./modules/registry/registry.routes.js";
+import { organizationRouter } from "./modules/identity/organization.routes.js";
+import { moderationRouter } from "./modules/registry/moderation.routes.js";
 
 const require = createRequire(import.meta.url);
 const pinoHttp = require("pino-http") as (options: {
@@ -32,6 +34,8 @@ export function createApp(): Express {
     res.status(200).json({ status: "ready" }),
   );
   app.use("/api/v1/auth", identityRouter);
+  app.use("/api/v1", organizationRouter);
+  app.use("/api/v1", moderationRouter);
   app.use("/api/v1", registryRouter);
   app.use("/api/v1", (_req: Request, res: Response) =>
     res

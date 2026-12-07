@@ -75,6 +75,7 @@ model Organization {
   updatedAt DateTime @updatedAt
   memberships Membership[]
   agents Agent[]
+  invitations OrganizationInvitation[]
 }
 model Membership {
   id String @id @default(cuid())
@@ -152,4 +153,32 @@ model AgentReview {
   agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([agentId, userId])
+}
+
+model OrganizationInvitation {
+  id String @id @default(cuid())
+  organizationId String
+  email String
+  role MembershipRole @default(MEMBER)
+  tokenHash String @unique
+  invitedById String
+  expiresAt DateTime
+  acceptedAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, email])
+  @@index([expiresAt, acceptedAt, revokedAt])
+}
+model AuditEvent {
+  id String @id @default(cuid())
+  actorUserId String
+  organizationId String?
+  action String
+  resourceType String
+  resourceId String
+  metadata Json?
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+  @@index([actorUserId, createdAt])
 }

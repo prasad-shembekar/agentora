@@ -13,6 +13,26 @@ const createAgentSchema = z
       .max(63),
   })
   .strict();
+registryRouter.get("/agents", async (req, res) => {
+  const page = z.coerce.number().int().min(1).max(10000).default(1).safeParse(req.query.page);
+  const pageSize = z.coerce.number().int().min(1).max(50).default(20).safeParse(req.query.pageSize);
+  const query = z.string().trim().max(63).optional().safeParse(req.query.q);
+  if (!page.success || !pageSize.success || !query.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid search or pagination parameters." } });
+  const where = { status: "PUBLISHED" as const, ...(query.data ? { slug: { contains: query.data.toLowerCase(), mode: "insensitive" as const } } : {}) };
+  const [agents, total] = await prisma.$transaction([
+    prisma.agent.findMany({ where, select: { id: true, slug: true, createdAt: true, versions: { where: { submission: { is: { status: "APPROVED" } } }, orderBy: { createdAt: "desc" }, take: 1, select: { version: true, manifest: true, runtimeTarget: true, artifactSha256: true, createdAt: true } } }, orderBy: { createdAt: "desc" }, skip: (page.data - 1) * pageSize.data, take: pageSize.data }),
+    prisma.agent.count({ where }),
+  ]);
+  return res.json({ data: { agents }, meta: { page: page.data, pageSize: pageSize.data, total, pages: Math.ceil(total / pageSize.data) } });
+});
+registryRouter.get("/agents/:agentId", async (req, res) => {
+  const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).min(3).max(63).safeParse(req.params.agentId);
+  if (!slug.success) return res.status(400).json({ error: { code: "INVALID_AGENT_ID", message: "Invalid agent identifier." } });
+  const agent = await prisma.agent.findFirst({ where: { slug: slug.data, status: "PUBLISHED" }, select: { id: true, slug: true, createdAt: true, versions: { where: { submission: { is: { status: "APPROVED" } } }, orderBy: { createdAt: "desc" }, select: { version: true, manifestVersion: true, manifest: true, runtimeTarget: true, artifactSha256: true, createdAt: true } } } });
+  if (!agent) return res.status(404).json({ error: { code: "AGENT_NOT_FOUND", message: "Agent not found." } });
+  return res.json({ data: { agent } });
+});
+
 registryRouter.post(
   "/agents",
   requireAuth,
@@ -142,7 +162,7 @@ registryRouter.get(
         },
       });
     const versions = await prisma.agentVersion.findMany({
-      where: { agent: { slug: agentId, status: "PUBLISHED" } },
+      where: { agent: { slug: agentId, status: "PUBLISHED" }, submission: { is: { status: "APPROVED" } } },
       select: {
         version: true,
         manifestVersion: true,
