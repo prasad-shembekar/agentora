@@ -1,12 +1,12 @@
 ---
 name: api tests
 discover: pnpm --filter @agent-ai-store/api exec vitest list --filesOnly
-run: pnpm --filter @agent-ai-store/api exec vitest run << test.atoms >> --reporter=junit --outputFile=<< outputs.junit-directory >>/junit.xml
+run: pnpm --filter @agent-ai-store/api exec vitest run << test.atoms >> --reporter=junit --outputFile=../../<< outputs.junit >>
 outputs:
-  junit-directory: test-results/api
+  junit: test-results/api/junit.xml
 ---
 name: agent contracts tests
 discover: pnpm --filter @agent-ai-store/contracts exec vitest list --filesOnly
-run: pnpm --filter @agent-ai-store/contracts exec vitest run << test.atoms >> --reporter=junit --outputFile=<< outputs.junit-directory >>/junit.xml
+run: pnpm --filter @agent-ai-store/contracts exec vitest run << test.atoms >> --reporter=junit --outputFile=../../<< outputs.junit >>
 outputs:
-  junit-directory: test-results/contracts
+  junit: test-results/contracts/junit.xml
