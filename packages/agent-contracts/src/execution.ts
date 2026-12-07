@@ -1,16 +1,16 @@
 import { z } from "zod";
 
-export const runtimeRuntimeExecutionStatusSchema = z.enum(["queued", "running", "waiting_for_approval", "completed", "failed", "cancelled", "timed_out"]);
-export type RuntimeExecutionStatus = z.infer<typeof runtimeRuntimeExecutionStatusSchema>;
+export const runtimeExecutionStatusSchema = z.enum(["queued", "running", "waiting_for_approval", "completed", "failed", "cancelled", "timed_out"]);
+export type RuntimeExecutionStatus = z.infer<typeof runtimeExecutionStatusSchema>;
 
-export const submitSubmitExecutionRequestSchema = z.object({
+export const submitExecutionRequestSchema = z.object({
   agentId: z.string().min(3).max(63),
   version: z.string().min(1).max(64),
   installationId: z.string().min(1).max(128),
   input: z.record(z.string(), z.unknown()),
   idempotencyKey: z.string().min(16).max(128),
 }).strict();
-export type SubmitExecutionRequest = z.infer<typeof submitSubmitExecutionRequestSchema>;
+export type SubmitExecutionRequest = z.infer<typeof submitExecutionRequestSchema>;
 
 export const queuedExecutionResponseSchema = z.object({
   executionId: z.string().uuid(),
