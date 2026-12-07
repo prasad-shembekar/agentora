@@ -1,25 +1,25 @@
 import { z } from "zod";
 
-export const executionStatusSchema = z.enum(["queued", "running", "waiting_for_approval", "completed", "failed", "cancelled", "timed_out"]);
-export type ExecutionStatus = z.infer<typeof executionStatusSchema>;
+export const runtimeRuntimeExecutionStatusSchema = z.enum(["queued", "running", "waiting_for_approval", "completed", "failed", "cancelled", "timed_out"]);
+export type RuntimeExecutionStatus = z.infer<typeof runtimeRuntimeExecutionStatusSchema>;
 
-export const executionRequestSchema = z.object({
+export const submitSubmitExecutionRequestSchema = z.object({
   agentId: z.string().min(3).max(63),
   version: z.string().min(1).max(64),
   installationId: z.string().min(1).max(128),
   input: z.record(z.string(), z.unknown()),
   idempotencyKey: z.string().min(16).max(128),
 }).strict();
-export type ExecutionRequest = z.infer<typeof executionRequestSchema>;
+export type SubmitExecutionRequest = z.infer<typeof submitSubmitExecutionRequestSchema>;
 
-export const executionAcceptedSchema = z.object({
+export const queuedExecutionResponseSchema = z.object({
   executionId: z.string().uuid(),
   status: z.literal("queued"),
   acceptedAt: z.string().datetime(),
 }).strict();
-export type ExecutionAccepted = z.infer<typeof executionAcceptedSchema>;
+export type QueuedExecutionResponse = z.infer<typeof queuedExecutionResponseSchema>;
 
-export const executionEventSchema = z.object({
+export const executionHistoryEventSchema = z.object({
   eventId: z.string().uuid(),
   executionId: z.string().uuid(),
   sequence: z.number().int().nonnegative(),
@@ -27,4 +27,4 @@ export const executionEventSchema = z.object({
   type: z.enum(["execution.started", "execution.progress", "execution.waiting_for_approval", "execution.completed", "execution.failed", "execution.cancelled"]),
   payload: z.record(z.string(), z.unknown()),
 }).strict();
-export type ExecutionEvent = z.infer<typeof executionEventSchema>;
+export type ExecutionHistoryEvent = z.infer<typeof executionHistoryEventSchema>;
