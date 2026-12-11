@@ -31,6 +31,11 @@ Milestone 0 foundation is in progress. M1 identity/organization and M2 registry 
 
 Do not expose the current API publicly until the outstanding M1/M2 security gates are closed. In particular, organization and registry endpoints require production role/tenant authorization, and agent artifacts require verified ingestion and signatures.
 
+## Architecture & Governance Specification
+
+A formal technical note documenting Agentora's four-tier organizational RBAC model, strict Zod manifest guardrails, security release gates, architectural invariants, and proposed Milestone M3 execution-trace schema is archived on Zenodo:  
+**Shembekar, P. M.** (2026). *Agentora: Governance-First Agent Marketplace Architecture, RBAC Model, and Execution Trace Specification* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.25104846
+
 ## License
 
 All rights reserved. No license has been granted for reuse or redistribution.
