@@ -108,7 +108,10 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
               status: 200,
               headers: { "Content-Type": "application/json" },
             });
-          if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
+          if (target === "http://127.0.0.1:11434/api/tags") {
+          return respond({ models: [{ name: "qwen3:4b" }] });
+        }
+        if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
             const body = JSON.parse(String(options?.body));
             const agentId = JSON.parse(body.messages[1].content).agentId;
             const answer =
@@ -156,6 +159,17 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
       );
       try {
         const user = await account();
+        const readiness = z
+          .object({
+            data: z.object({
+              reachable: z.boolean(),
+              installed: z.boolean(),
+            }),
+          })
+          .parse(
+            await (await request("/workspace/ollama", "GET", user)).json(),
+          ).data;
+        expect(readiness).toEqual({ reachable: true, installed: true });
         for (const [agentId, input] of [
           ["datapilot", "x,y\n1,4\n3,5"],
           ["codepilot", "https://github.com/example/repo/pull/1"],
