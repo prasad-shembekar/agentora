@@ -151,6 +151,13 @@ async function render() {
         status("Model preference saved.");
       }),
     );
+    const local = await api("/workspace/ollama");
+    const readiness = el("p", local.reachable
+      ? (local.installed ? "Ollama ready: " : "Model not installed: ") + local.model
+      : "Ollama is not running. Start it locally and download the chosen model.");
+    const hint = el("code", "ollama pull " + data.model);
+    panel.append(readiness);
+    if (!local.installed) panel.append(hint);
     content.append(panel);
     return;
   }
