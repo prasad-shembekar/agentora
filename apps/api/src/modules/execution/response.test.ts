@@ -18,8 +18,8 @@ describe("structured model responses", () => {
     expect(parseModelResponse("codepilot", response, evidence)).toHaveProperty(
       "findings",
     );
-    expect(
-      () => parseModelResponse(
+    expect(() =>
+      parseModelResponse(
         "codepilot",
         response.replace("src/index.ts", "secret.env"),
         evidence,
