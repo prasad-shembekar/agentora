@@ -167,18 +167,18 @@ export async function researchEvidence(input: string) {
 }
 
 function atomText(entry: string, key: string) {
-  return (entry.match(new RegExp("<" + key + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + key + ">"))?.[1] ?? "")
+  return (entry.match(new RegExp("<" + key + "(?:\\s[^>]*)?>([\s\S]*?)</" + key + ">"))?.[1] ?? "")
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 export function parseArxivEntries(xml: string) {
-  return Array.from(xml.matchAll(/<entry>([\\s\\S]*?)<\\/entry>/g))
+  return Array.from(xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g))
     .slice(0, 5)
     .map((match) => ({
       title: atomText(match[1], "title").slice(0, 500),
@@ -186,7 +186,7 @@ export function parseArxivEntries(xml: string) {
       published: atomText(match[1], "published").slice(0, 30),
       abstract: atomText(match[1], "summary").slice(0, 1600),
     }))
-    .filter((entry) => /^https?:\\/\\/arxiv\\.org\\/abs\\//.test(entry.url));
+    .filter((entry) => /^https?:\/\/arxiv\.org\/abs\//.test(entry.url));
 }
 async function arxivEvidence(query: string) {
   const url = new URL("https://export.arxiv.org/api/query");
