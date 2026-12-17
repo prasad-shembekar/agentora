@@ -158,18 +158,44 @@ async function render() {
             agentId: agent.id,
             input: input.value,
           });
-          output.textContent = JSON.stringify(
-            JSON.parse(data.run.output),
-            null,
-            2,
-          );
+          output.textContent =
+            data.run.status === "CANCELLED"
+              ? "Execution cancelled."
+              : JSON.stringify(JSON.parse(data.run.output), null, 2);
         } catch (error) {
           output.textContent = error.message;
         } finally {
           execute.disabled = false;
         }
       });
-      card.append(label, execute, output);
+      const cancel = button("Cancel active run", async () => {
+        await api("/workspace/executions/cancel", "POST");
+        status("Cancellation requested.");
+      });
+      const download = button("Download result", () => {
+        const url = URL.createObjectURL(
+          new Blob([output.textContent], { type: "text/plain" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = agent.id + "-result.txt";
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+      if (agent.id === "datapilot") {
+        const file = el("input", "");
+        file.type = "file";
+        file.accept = ".csv,text/csv";
+        file.onchange = () =>
+          run(async () => {
+            const selected = file.files[0];
+            if (!selected) return;
+            if (selected.size > 100000) throw new Error("CSV is too large.");
+            input.value = await selected.text();
+          });
+        card.append(file);
+      }
+      card.append(label, execute, cancel, download, output);
     }
     content.append(card);
   }

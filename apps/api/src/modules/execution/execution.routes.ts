@@ -6,7 +6,16 @@ import { findBuiltin } from "../workspace/catalog.js";
 import { csvStats, githubEvidence, researchEvidence } from "./tools.js";
 export const executionRouter = Router();
 executionRouter.use("/workspace/executions", requireAuth);
-const active = new Set<string>();
+const active = new Map<string, AbortController>();
+executionRouter.post("/workspace/executions/cancel", (_req, res) => {
+  const controller = active.get(res.locals.auth.userId as string);
+  if (!controller)
+    return res.status(404).json({
+      error: { code: "NOT_RUNNING", message: "No active execution." },
+    });
+  controller.abort();
+  return res.status(202).json({ data: { cancelled: true } });
+});
 executionRouter.get("/workspace/executions", async (_req, res) => {
   const runs = await prisma.execution.findMany({
     where: { userId: res.locals.auth.userId as string },
@@ -42,7 +51,8 @@ executionRouter.post("/workspace/executions", async (req, res) => {
     return res.status(429).json({
       error: { code: "BUSY", message: "Execution capacity reached." },
     });
-  active.add(userId);
+  const controller = new AbortController();
+  active.set(userId, controller);
   try {
     const run = await prisma.execution.create({
       data: { userId, agentId, status: "RUNNING" },
@@ -54,6 +64,7 @@ executionRouter.post("/workspace/executions", async (req, res) => {
           : agentId === "codepilot"
             ? await githubEvidence(input)
             : await researchEvidence(input);
+      controller.signal.throwIfAborted();
       const pref = await prisma.modelPreference.findUnique({
         where: { userId },
       });
@@ -61,11 +72,17 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       const response = await fetch("http://127.0.0.1:11434/api/chat", {
         method: "POST",
         redirect: "error",
-        signal: AbortSignal.timeout(120000),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
           stream: false,
+          format: {
+            type: "object",
+            properties: { analysis: { type: "string" } },
+            required: ["analysis"],
+            additionalProperties: false,
+          },
           options: { num_predict: 1000 },
           messages: [
             {
@@ -81,18 +98,30 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       const result = z
         .object({ message: z.object({ content: z.string().max(30000) }) })
         .parse(await response.json());
+      const analysis = z
+        .object({ analysis: z.string().min(1).max(30000) })
+        .strict()
+        .parse(JSON.parse(result.message.content));
+      controller.signal.throwIfAborted();
       const completed = await prisma.execution.update({
         where: { id: run.id },
         data: {
           status: "SUCCEEDED",
           output: JSON.stringify({
             evidence,
-            analysis: result.message.content,
+            analysis: analysis.analysis,
           }),
         },
       });
       return res.json({ data: { run: completed } });
     } catch {
+      if (controller.signal.aborted) {
+        const cancelled = await prisma.execution.update({
+          where: { id: run.id },
+          data: { status: "CANCELLED" },
+        });
+        return res.json({ data: { run: cancelled } });
+      }
       await prisma.execution.update({
         where: { id: run.id },
         data: {
