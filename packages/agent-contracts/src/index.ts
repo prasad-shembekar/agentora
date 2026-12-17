@@ -10,7 +10,7 @@ export const agentManifestSchema = z
     version: z
       .string()
       .regex(
-        /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$/,
+        /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/,
       ),
     entrypoint: z.string().min(1).max(200),
     runtime: z.enum(["hosted", "local", "either"]),
