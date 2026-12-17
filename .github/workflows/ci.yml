@@ -17,10 +17,10 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: agent_ai_store
-        ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres -d agent_ai_store" --health-interval 5s --health-timeout 5s --health-retries 12
     env:
-      RUN_DB_INTEGRATION: '1'
+      RUN_DB_INTEGRATION: "1"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agent_ai_store?schema=public
       ACCESS_TOKEN_SECRET: ci-only-secret-that-is-long-enough-for-testing
     steps:
@@ -31,10 +31,20 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
+      - name: Formatting diagnostics
+        id: formatting
+        continue-on-error: true
+        run: |
+          pnpm format
+          git diff --no-ext-diff
+          git diff --exit-code
+
       - run: pnpm lint
       - run: pnpm --filter @agent-ai-store/api db:generate
       - run: pnpm typecheck
       - run: pnpm --filter @agent-ai-store/api exec prisma migrate deploy
       - run: pnpm test
       - run: pnpm build
+      - name: Enforce formatting gate
+        if: always()
+        run: test "${{ steps.formatting.outcome }}" = success
