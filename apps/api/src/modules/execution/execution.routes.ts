@@ -4,6 +4,10 @@ import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { findBuiltin } from "../workspace/catalog.js";
 import {
+  modelResponseFormat,
+  parseModelResponse,
+} from "./response.js";
+import {
   boundedJson,
   csvStats,
   githubEvidence,
@@ -82,12 +86,7 @@ executionRouter.post("/workspace/executions", async (req, res) => {
         body: JSON.stringify({
           model,
           stream: false,
-          format: {
-            type: "object",
-            properties: { analysis: { type: "string" } },
-            required: ["analysis"],
-            additionalProperties: false,
-          },
+          format: modelResponseFormat(agentId),
           options: { num_predict: 1000 },
           messages: [
             {
@@ -103,10 +102,7 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       const result = z
         .object({ message: z.object({ content: z.string().max(30000) }) })
         .parse(await boundedJson(response));
-      const analysis = z
-        .object({ analysis: z.string().min(1).max(30000) })
-        .strict()
-        .parse(JSON.parse(result.message.content));
+      const analysis = parseModelResponse(agentId, result.message.content, evidence);
       controller.signal.throwIfAborted();
       const completed = await prisma.execution.update({
         where: { id: run.id },
@@ -115,6 +111,7 @@ executionRouter.post("/workspace/executions", async (req, res) => {
           output: JSON.stringify({
             evidence,
             analysis: analysis.analysis,
+            ...("findings" in analysis ? { findings: analysis.findings } : {}),
           }),
         },
       });
