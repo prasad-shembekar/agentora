@@ -11,7 +11,16 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agent_ai_store
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     env:
+      RUN_DB_INTEGRATION: '1'
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agent_ai_store?schema=public
       ACCESS_TOKEN_SECRET: ci-only-secret-that-is-long-enough-for-testing
     steps:
@@ -26,5 +35,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm --filter @agent-ai-store/api db:generate
       - run: pnpm typecheck
+      - run: pnpm --filter @agent-ai-store/api exec prisma migrate deploy
       - run: pnpm test
       - run: pnpm build

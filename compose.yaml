@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: agent_ai_store
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - agentora_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agent_ai_store"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - agentora_models:/root/.ollama
+volumes:
+  agentora_db:
+  agentora_models:
