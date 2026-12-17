@@ -1,2 +1,50 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agentora</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/workspace.js"></script></head><body><header><a href="/" class="brand">◈ agentora.</a><nav aria-label="Workspace"><button id="market">Explore</button><button id="installed">My agents</button><button id="settings">Settings</button><button id="logout" hidden>Sign out</button></nav></header><main><p class="eyebrow">LOCAL-FIRST INTELLIGENCE</p><h1>Your agents. Your infrastructure.</h1><p id="status" role="status" aria-live="polite"></p><section id="auth"><h2>Sign in</h2><form id="login"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button type="submit">Sign in</button></form><details><summary>Create account</summary><form id="register"><label>Name<input name="displayName" required></label><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="12" required></label><button type="submit">Register</button></form></details></section><section id="content" aria-label="Agent marketplace"></section></main></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Agentora</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/workspace.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand">◈ agentora.</a>
+      <nav aria-label="Workspace">
+        <button id="market">Explore</button
+        ><button id="installed">My agents</button
+        ><button id="settings">Settings</button
+        ><button id="logout" hidden>Sign out</button>
+      </nav>
+    </header>
+    <main>
+      <p class="eyebrow">LOCAL-FIRST INTELLIGENCE</p>
+      <h1>Your agents. Your infrastructure.</h1>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="auth">
+        <h2>Sign in</h2>
+        <form id="login">
+          <label>Email<input name="email" type="email" required /></label
+          ><label
+            >Password<input name="password" type="password" required /></label
+          ><button type="submit">Sign in</button>
+        </form>
+        <details>
+          <summary>Create account</summary>
+          <form id="register">
+            <label>Name<input name="displayName" required /></label
+            ><label>Email<input name="email" type="email" required /></label
+            ><label
+              >Password<input
+                name="password"
+                type="password"
+                minlength="12"
+                required /></label
+            ><button type="submit">Register</button>
+          </form>
+        </details>
+      </section>
+      <section id="content" aria-label="Agent marketplace"></section>
+    </main>
+  </body>
+</html>

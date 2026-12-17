@@ -37,8 +37,12 @@ export function createApp(): Express {
     res.status(200).json({ status: "ok" }),
   );
   app.get("/health/ready", async (_req: Request, res: Response) => {
-    try { await prisma.$queryRaw`SELECT 1`; return res.status(200).json({ status: "ready" }); }
-    catch { return res.status(503).json({ status: "unavailable" }); }
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.status(200).json({ status: "ready" });
+    } catch {
+      return res.status(503).json({ status: "unavailable" });
+    }
   });
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
   app.use("/api/v1/auth", localRateLimit(30, 60000), identityRouter);

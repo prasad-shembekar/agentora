@@ -34,7 +34,7 @@ Do not expose the current API publicly until the outstanding M1/M2 security gate
 ## Architecture & Governance Specification
 
 A formal technical note documenting Agentora's four-tier organizational RBAC model, strict Zod manifest guardrails, security release gates, architectural invariants, and proposed Milestone M3 execution-trace schema is archived on Zenodo:  
-**Shembekar, P. M.** (2026). *Agentora: Governance-First Agent Marketplace Architecture, RBAC Model, and Execution Trace Specification* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.25104846
+**Shembekar, P. M.** (2026). _Agentora: Governance-First Agent Marketplace Architecture, RBAC Model, and Execution Trace Specification_ (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.25104846
 
 ## License
 
