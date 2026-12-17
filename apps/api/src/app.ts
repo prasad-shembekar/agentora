@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import cors from "cors";
 import express, {
@@ -35,6 +36,7 @@ export function createApp(): Express {
   app.get("/health/ready", (_req: Request, res: Response) =>
     res.status(200).json({ status: "ready" }),
   );
+  app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
   app.use("/api/v1/auth", identityRouter);
   app.use("/api/v1", organizationRouter);
   app.use("/api/v1", moderationRouter);
