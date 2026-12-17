@@ -73,7 +73,9 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
       expect(
         z
           .object({ data: z.object({ installations: z.array(z.unknown()) }) })
-          .parse(await (await request("/workspace/installations", "GET", b)).json(),).data.installations,
+          .parse(
+            await (await request("/workspace/installations", "GET", b)).json(),
+          ).data.installations,
       ).toEqual([]);
       expect(
         (
@@ -90,42 +92,68 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
       expect(
         z
           .object({ data: z.object({ installations: z.array(z.unknown()) }) })
-          .parse(await (await request("/workspace/installations", "GET", a)).json(),).data.installations,
+          .parse(
+            await (await request("/workspace/installations", "GET", a)).json(),
+          ).data.installations,
       ).toHaveLength(1);
     });
     it("executes all three builtins with mocked free sources and local model", async () => {
       const liveFetch = globalThis.fetch;
-      vi.stubGlobal("fetch", async (url: string | URL, options?: RequestInit) => {
-        const target = String(url);
-        const respond = (value: unknown) =>
-          new Response(JSON.stringify(value), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          });
-        if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
-          const body = JSON.parse(String(options?.body));
-          const agentId = JSON.parse(body.messages[1].content).agentId;
-          const answer = agentId === "codepilot"
-            ? { analysis: "Reviewed one file.", findings: [] }
-            : { analysis: "Analysis based only on supplied evidence." };
-          return respond({ message: { content: JSON.stringify(answer) } });
-        }
-        if (target.startsWith("https://api.github.com/")) {
-          return respond(target.includes("/files")
-            ? [{ filename: "src/a.ts", patch: "+export const a = 1;" }]
-            : { title: "Example PR", changed_files: 1 });
-        }
-        if (target.startsWith("https://api.crossref.org/")) {
-          return respond({ message: { items: [{ DOI: "10.5555/example", title: ["Example paper"], published: { "date-parts": [[2025]] } }] } });
-        }
-        if (target.startsWith("https://en.wikipedia.org/")) {
-          return respond({ query: { search: [{ title: "Example", pageid: 42, snippet: "Reference entry" }] } });
-        }
-        if (target.startsWith("https://export.arxiv.org/")) {
-          return new Response("<feed><entry><id>https://arxiv.org/abs/2512.12345</id><title>Example</title><published>2025-12-01</published><summary>Study abstract.</summary></entry></feed>");
-        }
-        return liveFetch(url, options);
-      });
+      vi.stubGlobal(
+        "fetch",
+        async (url: string | URL, options?: RequestInit) => {
+          const target = String(url);
+          const respond = (value: unknown) =>
+            new Response(JSON.stringify(value), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
+            const body = JSON.parse(String(options?.body));
+            const agentId = JSON.parse(body.messages[1].content).agentId;
+            const answer =
+              agentId === "codepilot"
+                ? { analysis: "Reviewed one file.", findings: [] }
+                : { analysis: "Analysis based only on supplied evidence." };
+            return respond({ message: { content: JSON.stringify(answer) } });
+          }
+          if (target.startsWith("https://api.github.com/")) {
+            return respond(
+              target.includes("/files")
+                ? [{ filename: "src/a.ts", patch: "+export const a = 1;" }]
+                : { title: "Example PR", changed_files: 1 },
+            );
+          }
+          if (target.startsWith("https://api.crossref.org/")) {
+            return respond({
+              message: {
+                items: [
+                  {
+                    DOI: "10.5555/example",
+                    title: ["Example paper"],
+                    published: { "date-parts": [[2025]] },
+                  },
+                ],
+              },
+            });
+          }
+          if (target.startsWith("https://en.wikipedia.org/")) {
+            return respond({
+              query: {
+                search: [
+                  { title: "Example", pageid: 42, snippet: "Reference entry" },
+                ],
+              },
+            });
+          }
+          if (target.startsWith("https://export.arxiv.org/")) {
+            return new Response(
+              "<feed><entry><id>https://arxiv.org/abs/2512.12345</id><title>Example</title><published>2025-12-01</published><summary>Study abstract.</summary></entry></feed>",
+            );
+          }
+          return liveFetch(url, options);
+        },
+      );
       try {
         const user = await account();
         for (const [agentId, input] of [
@@ -133,21 +161,42 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
           ["codepilot", "https://github.com/example/repo/pull/1"],
           ["researchpilot", "agent verification"],
         ]) {
-          expect((await request("/workspace/installations/" + agentId, "PUT", user)).status).toBe(200);
-          const response = await request("/workspace/executions", "POST", user, { agentId, input });
+          expect(
+            (await request("/workspace/installations/" + agentId, "PUT", user))
+              .status,
+          ).toBe(200);
+          const response = await request(
+            "/workspace/executions",
+            "POST",
+            user,
+            { agentId, input },
+          );
           expect(response.status).toBe(200);
-          const run = z.object({ data: z.object({ run: z.object({ status: z.string(), output: z.string() }) }) }).parse(await response.json()).data.run;
+          const run = z
+            .object({
+              data: z.object({
+                run: z.object({ status: z.string(), output: z.string() }),
+              }),
+            })
+            .parse(await response.json()).data.run;
           expect(run.status).toBe("SUCCEEDED");
           const result = JSON.parse(run.output);
           expect(result.analysis).toMatch(/evidence|Reviewed/);
           if (agentId === "datapilot") expect(result.evidence.rows).toBe(2);
           if (agentId === "codepilot") expect(result.findings).toEqual([]);
-          if (agentId === "researchpilot") expect(result.evidence.papers).toHaveLength(1);
+          if (agentId === "researchpilot")
+            expect(result.evidence.papers).toHaveLength(1);
         }
-        const runs = z.object({ data: z.object({ runs: z.array(z.object({ status: z.string() })) }) }).parse(
-          await (await request("/workspace/executions", "GET", user)).json(),
-        ).data.runs;
-        expect(runs.filter((run) => run.status === "SUCCEEDED")).toHaveLength(3);
+        const runs = z
+          .object({
+            data: z.object({ runs: z.array(z.object({ status: z.string() })) }),
+          })
+          .parse(
+            await (await request("/workspace/executions", "GET", user)).json(),
+          ).data.runs;
+        expect(runs.filter((run) => run.status === "SUCCEEDED")).toHaveLength(
+          3,
+        );
       } finally {
         vi.unstubAllGlobals();
       }

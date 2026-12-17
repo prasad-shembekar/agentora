@@ -96,7 +96,10 @@ async function json(url: string) {
     await fetch(url, {
       signal: AbortSignal.timeout(15000),
       redirect: "error",
-      headers: { Accept: "application/json", "User-Agent": "Agentora-local-MVP" },
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "Agentora-local-MVP",
+      },
     }),
   );
 }
@@ -162,12 +165,17 @@ export async function researchEvidence(input: string) {
         }))
       : [],
     preprints: await arxivEvidence(input).catch(() => []),
-    limitations: "Crossref metadata, Wikipedia search snippets and arXiv abstracts; neither peer review nor scientific conclusions are independently verified.",
+    limitations:
+      "Crossref metadata, Wikipedia search snippets and arXiv abstracts; neither peer review nor scientific conclusions are independently verified.",
   };
 }
 
 function atomText(entry: string, key: string) {
-  return (entry.match(new RegExp("<" + key + "(?:\\s[^>]*)?>([\s\S]*?)</" + key + ">"))?.[1] ?? "")
+  return (
+    entry.match(
+      new RegExp("<" + key + "(?:\\s[^>]*)?>([\s\S]*?)</" + key + ">"),
+    )?.[1] ?? ""
+  )
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
@@ -181,22 +189,28 @@ export function parseArxivEntries(xml: string) {
   return Array.from(xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g))
     .slice(0, 5)
     .map((match) => ({
-      title: atomText(match[1], "title").slice(0, 500),
-      url: atomText(match[1], "id").slice(0, 400),
-      published: atomText(match[1], "published").slice(0, 30),
-      abstract: atomText(match[1], "summary").slice(0, 1600),
+      title: atomText(match[1] ?? "", "title").slice(0, 500),
+      url: atomText(match[1] ?? "", "id").slice(0, 400),
+      published: atomText(match[1] ?? "", "published").slice(0, 30),
+      abstract: atomText(match[1] ?? "", "summary").slice(0, 1600),
     }))
     .filter((entry) => /^https?:\/\/arxiv\.org\/abs\//.test(entry.url));
 }
 async function arxivEvidence(query: string) {
   const url = new URL("https://export.arxiv.org/api/query");
-  url.searchParams.set("search_query", 'all:"' + query.slice(0, 180).replace(/["<>]/g, " ") + '"');
+  url.searchParams.set(
+    "search_query",
+    'all:"' + query.slice(0, 180).replace(/["<>]/g, " ") + '"',
+  );
   url.searchParams.set("start", "0");
   url.searchParams.set("max_results", "5");
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15000),
     redirect: "error",
-    headers: { Accept: "application/atom+xml", "User-Agent": "Agentora-local-MVP" },
+    headers: {
+      Accept: "application/atom+xml",
+      "User-Agent": "Agentora-local-MVP",
+    },
   });
   if (!response.ok) throw new Error("arXiv request failed.");
   const raw = await response.text();
