@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { canChangeMemberRole, canManageOrganization, canRemoveMember } from "./access-policy.js";
+import {
+  canChangeMemberRole,
+  canManageOrganization,
+  canRemoveMember,
+} from "./access-policy.js";
 
 describe("organization access policy", () => {
   it("allows only owners and admins to manage an organization", () => {
