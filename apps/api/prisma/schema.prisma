@@ -47,6 +47,7 @@ model User {
   reviews AgentReview[]
   builtinInstallations BuiltinInstallation[]
   modelPreference ModelPreference?
+  executions Execution[]
 }
 model AuthIdentity {
   id String @id @default(cuid())
@@ -197,4 +198,15 @@ model ModelPreference {
   userId String @id
   model String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Execution {
+  id String @id @default(cuid())
+  userId String
+  agentId String
+  status String
+  output String?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
 }

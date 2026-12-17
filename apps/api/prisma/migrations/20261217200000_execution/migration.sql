@@ -1,0 +1,2 @@
+CREATE TABLE "Execution" ("id" TEXT NOT NULL, "userId" TEXT NOT NULL, "agentId" TEXT NOT NULL, "status" TEXT NOT NULL, "output" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "Execution_pkey" PRIMARY KEY ("id"), CONSTRAINT "Execution_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE INDEX "Execution_userId_createdAt_idx" ON "Execution"("userId","createdAt");

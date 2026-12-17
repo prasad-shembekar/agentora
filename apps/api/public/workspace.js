@@ -29,12 +29,21 @@ async function render() {
   }
   if(view==="installed"&&!token){content.append(el("p","Sign in to view your installed agents."));return;}
   const visible=agents.filter(a=>view!=="installed"||installed.has(a.id));
+  if(view==="installed"&&token){const history=el("article","");history.append(el("h2","Recent executions"));const data=await api("/workspace/executions");for(const item of data.runs){const detail=el("details","");detail.append(el("summary",item.agentId+" · "+item.status),el("pre",item.output??""));history.append(detail);}content.append(history);}
   if(!visible.length)content.append(el("p","No installed agents yet."));
   for(const agent of visible){
-    const card=el("article","");card.append(el("small",agent.category+" · v"+agent.version),el("h2",agent.name),el("p",agent.description),el("p","Permissions: "+agent.permissions.join(", ")),el("small","Execution arrives in the next milestone."));
+    const card=el("article","");card.append(el("small",agent.category+" · v"+agent.version),el("h2",agent.name),el("p",agent.description),el("p","Permissions: "+agent.permissions.join(", ")),el("small","Local Ollama required."));
     const active=installed.has(agent.id);
     const action=button(active?"Uninstall":"Install to workspace",async()=>{if(!token){status("Sign in to install agents.");return;}await api("/workspace/installations/"+agent.id,active?"DELETE":"PUT");status(active?"Agent uninstalled.":"Agent installed.");await render();});
-    card.append(el("p",""),action);content.append(card);
+    card.append(el("p",""),action);
+    if(active && token){
+      const label=el("label",agent.id==="datapilot"?"Paste simple numeric CSV":agent.id==="codepilot"?"Public GitHub PR URL":"Research topic");
+      const input=el("textarea","");label.append(input);
+      const output=el("pre","");
+      const execute=button("Run agent",async()=>{execute.disabled=true;output.textContent="Running…";try{const data=await api("/workspace/executions","POST",{agentId:agent.id,input:input.value});output.textContent=JSON.stringify(JSON.parse(data.run.output),null,2);}catch(error){output.textContent=error.message;}finally{execute.disabled=false;}});
+      card.append(label,execute,output);
+    }
+    content.append(card);
   }
 }
 for(const id of ["market","installed","settings"]) $(id).onclick=()=>run(async()=>{view=id;await render();});

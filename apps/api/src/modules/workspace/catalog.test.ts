@@ -7,7 +7,7 @@ describe("trusted builtin catalog", () => {
   it("rejects unknown and prototype identifiers", () => {
     for (const id of ["unknown", "__proto__", null, {}]) expect(findBuiltin(id)).toBeUndefined();
   });
-  it("does not advertise execution before the engine exists", () => {
-    expect(catalog.every(a => !a.executable && a.runtime === "local")).toBe(true);
+  it("advertises local execution", () => {
+    expect(catalog.every(a => a.executable && a.runtime === "local")).toBe(true);
   });
 });

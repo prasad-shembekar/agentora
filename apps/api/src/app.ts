@@ -15,6 +15,7 @@ import { registryRouter } from "./modules/registry/registry.routes.js";
 import { organizationRouter } from "./modules/identity/organization.routes.js";
 import { moderationRouter } from "./modules/registry/moderation.routes.js";
 
+import { executionRouter } from "./modules/execution/execution.routes.js";
 import { workspaceRouter } from "./modules/workspace/workspace.routes.js";
 
 const require = createRequire(import.meta.url);
@@ -42,6 +43,7 @@ export function createApp(): Express {
   app.use("/api/v1", moderationRouter);
   app.use("/api/v1", registryRouter);
   app.use("/api/v1", workspaceRouter);
+  app.use("/api/v1", executionRouter);
   app.use("/api/v1", (_req: Request, res: Response) =>
     res
       .status(404)
