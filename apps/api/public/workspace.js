@@ -38,10 +38,14 @@ async function api(path, method = "GET", body, retry = true) {
   return result.data;
 }
 function renderStatsChart(evidence) {
-  const cols = (evidence?.columns || []).filter(
-    (column) =>
-      column.numeric && Number.isFinite(column.mean) && Number.isFinite(column.min),
-  ).slice(0, 12);
+  const cols = (evidence?.columns || [])
+    .filter(
+      (column) =>
+        column.numeric &&
+        Number.isFinite(column.mean) &&
+        Number.isFinite(column.min),
+    )
+    .slice(0, 12);
   const panel = el("section", "");
   panel.className = "chart-panel";
   panel.append(el("h3", "Verified CSV statistics"));
@@ -68,16 +72,25 @@ function renderStatsChart(evidence) {
     node.setAttribute("aria-label", column.name + ": mean " + column.mean);
     const update = () => {
       detail.textContent =
-        column.name + " · count " + column.count +
-        " · mean " + column.mean.toFixed(3) +
-        " · min " + column.min + " · max " + column.max;
+        column.name +
+        " · count " +
+        column.count +
+        " · mean " +
+        column.mean.toFixed(3) +
+        " · min " +
+        column.min +
+        " · max " +
+        column.max;
     };
     node.addEventListener("click", update);
     node.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") update();
     });
     svg.append(node);
-    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    const label = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "text",
+    );
     label.setAttribute("x", String(20 + index * (560 / cols.length)));
     label.setAttribute("y", "220");
     label.setAttribute("fill", "#e2e8f0");
@@ -210,9 +223,10 @@ async function render() {
             agentId: agent.id,
             input: input.value,
           });
-          const result = data.run.status === "CANCELLED"
-            ? null
-            : JSON.parse(data.run.output);
+          const result =
+            data.run.status === "CANCELLED"
+              ? null
+              : JSON.parse(data.run.output);
           output.textContent = result
             ? JSON.stringify(result, null, 2)
             : "Execution cancelled.";

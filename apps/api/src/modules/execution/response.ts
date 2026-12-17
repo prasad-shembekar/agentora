@@ -61,7 +61,9 @@ export function parseModelResponse(
       .reviewedFiles.map((file) => file.filename),
   );
   if (result.findings.some((item) => !files.has(item.file))) {
-    throw new Error("Code review referenced a file outside retrieved evidence.");
+    throw new Error(
+      "Code review referenced a file outside retrieved evidence.",
+    );
   }
   return result;
 }

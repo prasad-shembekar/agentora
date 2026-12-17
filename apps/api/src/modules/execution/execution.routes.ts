@@ -3,10 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { findBuiltin } from "../workspace/catalog.js";
-import {
-  modelResponseFormat,
-  parseModelResponse,
-} from "./response.js";
+import { modelResponseFormat, parseModelResponse } from "./response.js";
 import {
   boundedJson,
   csvStats,
@@ -81,7 +78,10 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       const response = await fetch("http://127.0.0.1:11434/api/chat", {
         method: "POST",
         redirect: "error",
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(120000),
+        ]),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
@@ -102,7 +102,11 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       const result = z
         .object({ message: z.object({ content: z.string().max(30000) }) })
         .parse(await boundedJson(response));
-      const analysis = parseModelResponse(agentId, result.message.content, evidence);
+      const analysis = parseModelResponse(
+        agentId,
+        result.message.content,
+        evidence,
+      );
       controller.signal.throwIfAborted();
       const completed = await prisma.execution.update({
         where: { id: run.id },
