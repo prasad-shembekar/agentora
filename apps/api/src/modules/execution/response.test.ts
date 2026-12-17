@@ -19,7 +19,7 @@ describe("structured model responses", () => {
       "findings",
     );
     expect(
-      parseModelResponse(
+      () => parseModelResponse(
         "codepilot",
         response.replace("src/index.ts", "secret.env"),
         evidence,

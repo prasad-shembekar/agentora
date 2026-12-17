@@ -157,7 +157,7 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
       try {
         const user = await account();
         for (const [agentId, input] of [
-          ["datapilot", "x,y\\n1,4\\n3,5"],
+          ["datapilot", "x,y\n1,4\n3,5"],
           ["codepilot", "https://github.com/example/repo/pull/1"],
           ["researchpilot", "agent verification"],
         ]) {

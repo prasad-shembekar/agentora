@@ -173,7 +173,7 @@ export async function researchEvidence(input: string) {
 function atomText(entry: string, key: string) {
   return (
     entry.match(
-      new RegExp("<" + key + "(?:\\s[^>]*)?>([\s\S]*?)</" + key + ">"),
+      new RegExp("<" + key + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + key + ">"),
     )?.[1] ?? ""
   )
     .replace(/<[^>]*>/g, "")
