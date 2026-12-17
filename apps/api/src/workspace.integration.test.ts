@@ -109,9 +109,9 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
               headers: { "Content-Type": "application/json" },
             });
           if (target === "http://127.0.0.1:11434/api/tags") {
-          return respond({ models: [{ name: "qwen3:4b" }] });
-        }
-        if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
+            return respond({ models: [{ name: "qwen3:4b" }] });
+          }
+          if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
             const body = JSON.parse(String(options?.body));
             const agentId = JSON.parse(body.messages[1].content).agentId;
             const answer =

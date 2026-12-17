@@ -106,7 +106,12 @@ workspaceRouter.get("/workspace/ollama", async (_req, res) => {
       .parse(JSON.parse(text));
     const models = tags.models.map((item) => item.name);
     return res.json({
-      data: { reachable: true, model, installed: models.includes(model), models },
+      data: {
+        reachable: true,
+        model,
+        installed: models.includes(model),
+        models,
+      },
     });
   } catch {
     return res.json({
