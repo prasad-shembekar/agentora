@@ -1,6 +1,7 @@
 # M1/M2 Security Gates
 
 ## Implemented in this milestone branch
+
 - [x] Member-only organization listing/detail.
 - [x] OWNER/ADMIN authorization for organization updates and membership administration.
 - [x] Owner protection: owner cannot be removed or demoted through member routes.
@@ -11,6 +12,7 @@
 - [x] Platform moderation gated by explicit email allowlist and transactional status updates.
 
 ## Still required before production exposure
+
 - [ ] Invitation email delivery and verified sender/domain configuration.
 - [ ] Upload bytes into private quarantine storage and independently calculate digest server-side.
 - [ ] Trusted Ed25519 publisher keys, rotation/revocation and signature verification.
