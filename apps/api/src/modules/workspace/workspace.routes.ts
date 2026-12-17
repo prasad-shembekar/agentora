@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { catalog, findBuiltin } from "./catalog.js";
-export const workspaceRouter = Router();
+export const workspaceRouter: ReturnType<typeof Router> = Router();
 workspaceRouter.get("/catalog", (_req, res) =>
   res.json({ data: { agents: catalog } }),
 );

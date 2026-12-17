@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 
-export const moderationRouter = Router();
+export const moderationRouter: ReturnType<typeof Router> = Router();
 const reviewSchema = z
   .object({
     decision: z.enum(["APPROVED", "REJECTED"]),

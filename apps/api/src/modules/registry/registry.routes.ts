@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { agentManifestSchema } from "./manifest.js";
-export const registryRouter = Router();
+export const registryRouter: ReturnType<typeof Router> = Router();
 const createAgentSchema = z
   .object({
     slug: z

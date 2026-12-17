@@ -10,7 +10,7 @@ import {
   canRemoveMember,
 } from "./access-policy.js";
 
-export const organizationRouter = Router();
+export const organizationRouter: ReturnType<typeof Router> = Router();
 const roleSchema = z.enum(["ADMIN", "MEMBER", "VIEWER"]);
 const idSchema = z.string().min(1).max(64);
 const tokenHash = (value: string) =>

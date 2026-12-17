@@ -9,7 +9,7 @@ import {
   githubEvidence,
   researchEvidence,
 } from "./tools.js";
-export const executionRouter = Router();
+export const executionRouter: ReturnType<typeof Router> = Router();
 executionRouter.use("/workspace/executions", requireAuth);
 const active = new Map<string, AbortController>();
 executionRouter.post("/workspace/executions/cancel", (_req, res) => {
