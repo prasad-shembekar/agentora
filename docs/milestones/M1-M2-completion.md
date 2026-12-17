@@ -28,6 +28,7 @@
 ## Explicit release gates still open
 
 This milestone does not pretend to solve controls that require infrastructure or external trust material:
+
 - Invitation email delivery needs a configured email provider; create endpoint returns the one-time token for a trusted delivery integration.
 - Artifact bytes are not uploaded to a quarantine object store and SHA-256 is not independently computed from uploaded bytes by this API.
 - Ed25519 trusted publisher key management, key rotation, malware/dependency scanning and archive inspection remain open.
