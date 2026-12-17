@@ -22,24 +22,20 @@ function isPlatformModerator(email?: string, emailVerifiedAt?: Date | null) {
 moderationRouter.get("/admin/submissions", requireAuth, async (_req, res) => {
   const userId = res.locals.auth?.userId as string | undefined;
   if (!userId)
-    return res
-      .status(401)
-      .json({
-        error: { code: "UNAUTHENTICATED", message: "Authentication required." },
-      });
+    return res.status(401).json({
+      error: { code: "UNAUTHENTICATED", message: "Authentication required." },
+    });
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { email: true, emailVerifiedAt: true },
   });
   if (!isPlatformModerator(user?.email, user?.emailVerifiedAt))
-    return res
-      .status(403)
-      .json({
-        error: {
-          code: "FORBIDDEN",
-          message: "Platform moderator access required.",
-        },
-      });
+    return res.status(403).json({
+      error: {
+        code: "FORBIDDEN",
+        message: "Platform moderator access required.",
+      },
+    });
   const submissions = await prisma.agentSubmission.findMany({
     where: { status: { in: ["PENDING", "VALIDATING"] } },
     include: {
@@ -66,36 +62,30 @@ moderationRouter.post(
     const id = z.string().min(1).max(64).safeParse(req.params.submissionId);
     const input = reviewSchema.safeParse(req.body);
     if (!userId)
-      return res
-        .status(401)
-        .json({
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Authentication required.",
-          },
-        });
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
+      });
     if (!id.success || !input.success)
-      return res
-        .status(400)
-        .json({
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid moderation decision.",
-          },
-        });
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid moderation decision.",
+        },
+      });
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { email: true, emailVerifiedAt: true },
     });
     if (!isPlatformModerator(user?.email, user?.emailVerifiedAt))
-      return res
-        .status(403)
-        .json({
-          error: {
-            code: "FORBIDDEN",
-            message: "Platform moderator access required.",
-          },
-        });
+      return res.status(403).json({
+        error: {
+          code: "FORBIDDEN",
+          message: "Platform moderator access required.",
+        },
+      });
     try {
       const submission = await prisma.$transaction(async (tx) => {
         const current = await tx.agentSubmission.findUnique({
@@ -140,14 +130,12 @@ moderationRouter.post(
       });
       return res.json({ data: { submission } });
     } catch {
-      return res
-        .status(409)
-        .json({
-          error: {
-            code: "SUBMISSION_NOT_REVIEWABLE",
-            message: "Submission is no longer reviewable.",
-          },
-        });
+      return res.status(409).json({
+        error: {
+          code: "SUBMISSION_NOT_REVIEWABLE",
+          message: "Submission is no longer reviewable.",
+        },
+      });
     }
   },
 );

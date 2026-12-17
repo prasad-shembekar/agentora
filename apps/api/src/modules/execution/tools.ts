@@ -84,12 +84,10 @@ export async function githubEvidence(input: string) {
     url: input.trim(),
     title: String(pr.title).slice(0, 500),
     changedFiles: pr.changed_files,
-    reviewedFiles: files
-      .slice(0, 20)
-      .map((f) => ({
-        filename: String(f.filename),
-        patch: String(f.patch ?? "").slice(0, 2500),
-      })),
+    reviewedFiles: files.slice(0, 20).map((f) => ({
+      filename: String(f.filename),
+      patch: String(f.patch ?? "").slice(0, 2500),
+    })),
   };
 }
 export async function researchEvidence(input: string) {

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { createApp } from "./app.js";
 import { prisma } from "./infrastructure/prisma.js";
@@ -58,7 +59,9 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
         password,
       });
       expect(login.status).toBe(200);
-      return (await login.json()).data.accessToken as string;
+      return z.object({ data: z.object({ accessToken: z.string() }) }).parse(
+        await login.json(),
+      ).data.accessToken;
     }
     it("requires auth and isolates installations and execution permissions", async () => {
       expect((await request("/workspace/installations")).status).toBe(401);
@@ -68,8 +71,9 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
         (await request("/workspace/installations/datapilot", "PUT", a)).status,
       ).toBe(200);
       expect(
-        (await (await request("/workspace/installations", "GET", b)).json())
-          .data.installations,
+        z.object({ data: z.object({ installations: z.array(z.unknown()) }) }).parse(
+          await (await request("/workspace/installations", "GET", b)).json(),
+        ).data.installations,
       ).toEqual([]);
       expect(
         (
@@ -84,8 +88,9 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
           .status,
       ).toBe(204);
       expect(
-        (await (await request("/workspace/installations", "GET", a)).json())
-          .data.installations,
+        z.object({ data: z.object({ installations: z.array(z.unknown()) }) }).parse(
+          await (await request("/workspace/installations", "GET", a)).json(),
+        ).data.installations,
       ).toHaveLength(1);
     });
   },

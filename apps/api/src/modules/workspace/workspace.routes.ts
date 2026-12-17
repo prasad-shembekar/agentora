@@ -69,14 +69,12 @@ workspaceRouter.put("/workspace/settings", async (req, res) => {
     .strict()
     .safeParse(req.body);
   if (!parsed.success)
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid local model name.",
-        },
-      });
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid local model name.",
+      },
+    });
   const userId = res.locals.auth.userId as string;
   const preference = await prisma.modelPreference.upsert({
     where: { userId },

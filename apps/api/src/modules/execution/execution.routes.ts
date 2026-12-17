@@ -24,11 +24,9 @@ executionRouter.post("/workspace/executions", async (req, res) => {
     .strict()
     .safeParse(req.body);
   if (!parsed.success)
-    return res
-      .status(400)
-      .json({
-        error: { code: "INVALID_INPUT", message: "Invalid execution input." },
-      });
+    return res.status(400).json({
+      error: { code: "INVALID_INPUT", message: "Invalid execution input." },
+    });
   const { agentId, input } = parsed.data;
   const userId = res.locals.auth.userId as string;
   if (
@@ -37,17 +35,13 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       where: { userId_agentId: { userId, agentId } },
     }))
   )
-    return res
-      .status(403)
-      .json({
-        error: { code: "NOT_INSTALLED", message: "Install the agent first." },
-      });
+    return res.status(403).json({
+      error: { code: "NOT_INSTALLED", message: "Install the agent first." },
+    });
   if (active.has(userId) || active.size >= 2)
-    return res
-      .status(429)
-      .json({
-        error: { code: "BUSY", message: "Execution capacity reached." },
-      });
+    return res.status(429).json({
+      error: { code: "BUSY", message: "Execution capacity reached." },
+    });
   active.add(userId);
   try {
     const run = await prisma.execution.create({
@@ -107,15 +101,13 @@ executionRouter.post("/workspace/executions", async (req, res) => {
             "Execution failed. Check input, external source availability and local Ollama.",
         },
       });
-      return res
-        .status(502)
-        .json({
-          error: {
-            code: "EXECUTION_FAILED",
-            message:
-              "Execution failed. Check input, external source availability and local Ollama.",
-          },
-        });
+      return res.status(502).json({
+        error: {
+          code: "EXECUTION_FAILED",
+          message:
+            "Execution failed. Check input, external source availability and local Ollama.",
+        },
+      });
     }
   } finally {
     active.delete(userId);
