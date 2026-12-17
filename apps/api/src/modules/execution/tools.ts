@@ -134,10 +134,33 @@ export async function researchEvidence(input: string) {
   const result = await json(url.toString());
   const items = result.message?.items;
   if (!Array.isArray(items)) throw new Error("Unexpected research response.");
-  return items.map((x, i) => ({
+  const papers = items.map((x, i) => ({
     id: i + 1,
     title: String(x.title?.[0] ?? "Untitled"),
     doi: String(x.DOI ?? ""),
     year: x.published?.["date-parts"]?.[0]?.[0] ?? null,
   }));
+  const wiki = new URL("https://en.wikipedia.org/w/api.php");
+  wiki.search = new URLSearchParams({
+    action: "query",
+    list: "search",
+    srsearch: input.slice(0, 500),
+    srlimit: "5",
+    format: "json",
+  }).toString();
+  const encyclopedia = await json(wiki.toString()).catch(() => null);
+  const entries = encyclopedia?.query?.search;
+  return {
+    papers,
+    encyclopedia: Array.isArray(entries)
+      ? entries.slice(0, 5).map((entry) => ({
+          title: String(entry.title).slice(0, 300),
+          url: "https://en.wikipedia.org/?curid=" + Number(entry.pageid),
+          snippet: String(entry.snippet ?? "")
+            .replace(/<[^>]*>/g, "")
+            .slice(0, 1000),
+        }))
+      : [],
+    limitations: "Crossref metadata and Wikipedia search excerpts, not full papers.",
+  };
 }

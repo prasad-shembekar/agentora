@@ -142,7 +142,7 @@ async function render() {
       const label = el(
         "label",
         agent.id === "datapilot"
-          ? "Paste simple numeric CSV"
+          ? "Paste CSV data"
           : agent.id === "codepilot"
             ? "Public GitHub PR URL"
             : "Research topic",
