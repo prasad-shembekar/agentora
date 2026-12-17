@@ -86,7 +86,9 @@ workspaceRouter.put("/workspace/settings", async (req, res) => {
 
 workspaceRouter.get("/workspace/ollama", async (_req, res) => {
   const userId = res.locals.auth.userId as string;
-  const preference = await prisma.modelPreference.findUnique({ where: { userId } });
+  const preference = await prisma.modelPreference.findUnique({
+    where: { userId },
+  });
   const model = preference?.model ?? "qwen3:4b";
   res.setHeader("Cache-Control", "no-store");
   try {
@@ -97,12 +99,18 @@ workspaceRouter.get("/workspace/ollama", async (_req, res) => {
     if (!response.ok) throw new Error("Ollama unavailable");
     const text = await response.text();
     if (text.length > 500000) throw new Error("Ollama response too large");
-    const tags = z.object({
-      models: z.array(z.object({ name: z.string() })).max(1000),
-    }).parse(JSON.parse(text));
+    const tags = z
+      .object({
+        models: z.array(z.object({ name: z.string() })).max(1000),
+      })
+      .parse(JSON.parse(text));
     const models = tags.models.map((item) => item.name);
-    return res.json({ data: { reachable: true, model, installed: models.includes(model), models } });
+    return res.json({
+      data: { reachable: true, model, installed: models.includes(model), models },
+    });
   } catch {
-    return res.json({ data: { reachable: false, model, installed: false, models: [] } });
+    return res.json({
+      data: { reachable: false, model, installed: false, models: [] },
+    });
   }
 });
