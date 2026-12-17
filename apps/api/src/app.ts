@@ -14,6 +14,8 @@ import { registryRouter } from "./modules/registry/registry.routes.js";
 import { organizationRouter } from "./modules/identity/organization.routes.js";
 import { moderationRouter } from "./modules/registry/moderation.routes.js";
 
+import { workspaceRouter } from "./modules/workspace/workspace.routes.js";
+
 const require = createRequire(import.meta.url);
 const pinoHttp = require("pino-http") as (options: {
   logger: ReturnType<typeof createLogger>;
@@ -37,6 +39,7 @@ export function createApp(): Express {
   app.use("/api/v1", organizationRouter);
   app.use("/api/v1", moderationRouter);
   app.use("/api/v1", registryRouter);
+  app.use("/api/v1", workspaceRouter);
   app.use("/api/v1", (_req: Request, res: Response) =>
     res
       .status(404)

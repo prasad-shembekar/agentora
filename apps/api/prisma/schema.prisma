@@ -45,6 +45,8 @@ model User {
   creatorProfile CreatorProfile?
   ownedAgents Agent[] @relation("AgentOwner")
   reviews AgentReview[]
+  builtinInstallations BuiltinInstallation[]
+  modelPreference ModelPreference?
 }
 model AuthIdentity {
   id String @id @default(cuid())
@@ -181,4 +183,18 @@ model AuditEvent {
   createdAt DateTime @default(now())
   @@index([organizationId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+model BuiltinInstallation {
+  userId String
+  agentId String
+  version String
+  installedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, agentId])
+}
+model ModelPreference {
+  userId String @id
+  model String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
