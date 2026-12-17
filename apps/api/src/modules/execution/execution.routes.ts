@@ -3,7 +3,12 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { findBuiltin } from "../workspace/catalog.js";
-import { csvStats, githubEvidence, researchEvidence } from "./tools.js";
+import {
+  boundedJson,
+  csvStats,
+  githubEvidence,
+  researchEvidence,
+} from "./tools.js";
 export const executionRouter = Router();
 executionRouter.use("/workspace/executions", requireAuth);
 const active = new Map<string, AbortController>();
@@ -97,7 +102,7 @@ executionRouter.post("/workspace/executions", async (req, res) => {
       if (!response.ok) throw new Error("Local Ollama model unavailable.");
       const result = z
         .object({ message: z.object({ content: z.string().max(30000) }) })
-        .parse(await response.json());
+        .parse(await boundedJson(response));
       const analysis = z
         .object({ analysis: z.string().min(1).max(30000) })
         .strict()

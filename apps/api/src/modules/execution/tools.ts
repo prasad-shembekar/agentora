@@ -1,11 +1,44 @@
+export function parseCsv(input: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  let closed = false;
+  const source = input.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (source[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+          closed = true;
+        }
+      } else field += ch;
+    } else if (ch === "," || ch === "\n") {
+      row.push(field);
+      field = "";
+      closed = false;
+      if (ch === "\n") {
+        rows.push(row);
+        row = [];
+      }
+    } else if (ch === '"' && !field && !closed) {
+      quoted = true;
+    } else {
+      if (closed || ch === '"') throw new Error("Invalid CSV quoting.");
+      field += ch;
+    }
+  }
+  if (quoted) throw new Error("Unclosed CSV quote.");
+  if (row.length || field || closed) rows.push([...row, field]);
+  return rows;
+}
 export function csvStats(input: string) {
-  // Deliberately limited to unquoted, comma-separated numeric tables.
-  if (input.includes('"'))
-    throw new Error(
-      "Quoted CSV is not supported in this initial implementation.",
-    );
-  const lines = input.trim().split(/\r?\n/);
-  const headers = (lines.shift() ?? "").split(",").map((x) => x.trim());
+  const lines = parseCsv(input);
+  const headers = (lines.shift() ?? []).map((x) => x.trim());
   if (
     !lines.length ||
     lines.length > 5000 ||
@@ -14,7 +47,7 @@ export function csvStats(input: string) {
     new Set(headers).size !== headers.length
   )
     throw new Error("Invalid CSV dimensions or headers.");
-  const rows = lines.map((line) => line.split(",").map((x) => x.trim()));
+  const rows = lines.map((line) => line.map((x) => x.trim()));
   if (rows.some((row) => row.length !== headers.length))
     throw new Error("Inconsistent CSV columns.");
   return {
@@ -37,12 +70,7 @@ export function csvStats(input: string) {
     }),
   };
 }
-async function json(url: string) {
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(15000),
-    redirect: "error",
-    headers: { Accept: "application/json", "User-Agent": "Agentora-local-MVP" },
-  });
+export async function boundedJson(response: Response) {
   if (!response.ok)
     throw new Error("External source unavailable: " + response.status);
   const reader = response.body?.getReader();
@@ -62,6 +90,15 @@ async function json(url: string) {
   } finally {
     await reader.cancel();
   }
+}
+async function json(url: string) {
+  return boundedJson(
+    await fetch(url, {
+      signal: AbortSignal.timeout(15000),
+      redirect: "error",
+      headers: { Accept: "application/json", "User-Agent": "Agentora-local-MVP" },
+    }),
+  );
 }
 export async function githubEvidence(input: string) {
   const match =
