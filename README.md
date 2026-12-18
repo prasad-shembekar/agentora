@@ -17,6 +17,12 @@ Agent AI Store is an AI agent marketplace and execution platform. Creators publi
 
 Milestone 0 foundation is in progress. M1 identity/organization and M2 registry baselines are being implemented on feature branches. Consult docs/milestones and docs/security for scope and outstanding acceptance gates.
 
+## Deployment architecture
+
+![Agentora zero-cost deployment architecture: Caddy HTTPS proxy, Node.js API and web UI, PostgreSQL, Ollama, and the three agents](docs/images/agentora-deployment-architecture.svg)
+
+*Target self-hosted deployment topology. This diagram describes the intended architecture; it does not imply that an internet-facing deployment is currently live.*
+
 ## Local development
 
 1. Install Node.js 22 and pnpm 10.
