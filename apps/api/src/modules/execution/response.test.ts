@@ -35,14 +35,20 @@ describe("structured model responses", () => {
     expect(
       parseModelResponse(
         "researchpilot",
-        JSON.stringify({ analysis: "One paper retrieved.", citations: ["https://doi.org/10.1/example"] }),
+        JSON.stringify({
+          analysis: "One paper retrieved.",
+          citations: ["https://doi.org/10.1/example"],
+        }),
         evidence,
       ),
     ).toHaveProperty("citations");
     expect(() =>
       parseModelResponse(
         "researchpilot",
-        JSON.stringify({ analysis: "False", citations: ["https://example.com/fake"] }),
+        JSON.stringify({
+          analysis: "False",
+          citations: ["https://example.com/fake"],
+        }),
         evidence,
       ),
     ).toThrow();

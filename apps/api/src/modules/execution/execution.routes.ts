@@ -141,7 +141,9 @@ executionRouter.post("/workspace/executions", async (req, res) => {
             evidence,
             analysis: analysis.analysis,
             ...("findings" in analysis ? { findings: analysis.findings } : {}),
-            ...("citations" in analysis ? { citations: analysis.citations } : {}),
+            ...("citations" in analysis
+              ? { citations: analysis.citations }
+              : {}),
           }),
         },
       });

@@ -104,7 +104,8 @@ function renderStatsChart(evidence) {
 function externalLink(label, address) {
   const node = document.createElement("a");
   const destination = new URL(address);
-  if (destination.protocol !== "https:") throw new Error("Unsafe external link.");
+  if (destination.protocol !== "https:")
+    throw new Error("Unsafe external link.");
   node.href = destination.href;
   node.target = "_blank";
   node.rel = "noopener noreferrer";
@@ -114,14 +115,31 @@ function externalLink(label, address) {
 function renderAgentResult(agentId, result) {
   const panel = el("section", "");
   panel.className = "agent-result";
-  panel.append(el("h3", "Agent analysis"), el("p", result.analysis || "No analysis returned."));
+  panel.append(
+    el("h3", "Agent analysis"),
+    el("p", result.analysis || "No analysis returned."),
+  );
   if (agentId === "datapilot") {
     const evidence = result.evidence;
     panel.append(el("h3", "Verified data overview"));
-    panel.append(el("p", evidence.rows + " data rows · " + evidence.columns.length + " columns"));
+    panel.append(
+      el(
+        "p",
+        evidence.rows + " data rows · " + evidence.columns.length + " columns",
+      ),
+    );
     const table = el("table", "");
     const head = el("tr", "");
-    for (const label of ["Column", "Count", "Missing", "Min", "Max", "Mean", "Median", "Std. dev."])
+    for (const label of [
+      "Column",
+      "Count",
+      "Missing",
+      "Min",
+      "Max",
+      "Mean",
+      "Median",
+      "Std. dev.",
+    ])
       head.append(el("th", label));
     table.append(head);
     for (const column of evidence.columns) {
@@ -135,7 +153,8 @@ function renderAgentResult(agentId, result) {
         column.mean ?? "—",
         column.median ?? "—",
         column.standardDeviation ?? "—",
-      ]) row.append(el("td", String(value)));
+      ])
+        row.append(el("td", String(value)));
       table.append(row);
     }
     const scroll = el("div", "");
@@ -147,12 +166,30 @@ function renderAgentResult(agentId, result) {
     const evidence = result.evidence;
     panel.append(
       el("h3", "PR review coverage"),
-      el("p", evidence.reviewedFileCount + " of " + evidence.changedFiles + " changed files inspected."),
+      el(
+        "p",
+        evidence.reviewedFileCount +
+          " of " +
+          evidence.changedFiles +
+          " changed files inspected.",
+      ),
     );
-    if (evidence.reviewIsPartial) panel.append(el("p", "Partial review: some files or patches were unavailable or truncated."));
+    if (evidence.reviewIsPartial)
+      panel.append(
+        el(
+          "p",
+          "Partial review: some files or patches were unavailable or truncated.",
+        ),
+      );
     const findings = result.findings || [];
     panel.append(el("h3", findings.length + " review findings"));
-    if (!findings.length) panel.append(el("p", "No findings were identified in the supplied evidence. This does not guarantee the absence of defects."));
+    if (!findings.length)
+      panel.append(
+        el(
+          "p",
+          "No findings were identified in the supplied evidence. This does not guarantee the absence of defects.",
+        ),
+      );
     for (const finding of findings) {
       const card = el("article", "");
       card.append(
@@ -166,8 +203,17 @@ function renderAgentResult(agentId, result) {
   if (agentId === "researchpilot") {
     const evidence = result.evidence;
     panel.append(el("h3", "Source-backed research"));
-    const sourceCount = evidence.papers.length + evidence.encyclopedia.length + evidence.preprints.length;
-    panel.append(el("p", sourceCount + " sources retrieved. Check originals before citing claims."));
+    const sourceCount =
+      evidence.papers.length +
+      evidence.encyclopedia.length +
+      evidence.preprints.length;
+    panel.append(
+      el(
+        "p",
+        sourceCount +
+          " sources retrieved. Check originals before citing claims.",
+      ),
+    );
     const section = (heading, records, address) => {
       if (!records.length) return;
       const list = el("ul", "");
@@ -184,9 +230,17 @@ function renderAgentResult(agentId, result) {
       }
       panel.append(el("h4", heading), list);
     };
-    section("Published works (Crossref)", evidence.papers, (paper) => paper.url);
+    section(
+      "Published works (Crossref)",
+      evidence.papers,
+      (paper) => paper.url,
+    );
     section("Preprints (arXiv)", evidence.preprints, (paper) => paper.url);
-    section("Background (Wikipedia)", evidence.encyclopedia, (entry) => entry.url);
+    section(
+      "Background (Wikipedia)",
+      evidence.encyclopedia,
+      (entry) => entry.url,
+    );
     if (result.citations?.length) {
       const citations = el("ul", "");
       for (const url of result.citations) {
@@ -401,7 +455,15 @@ async function render() {
       }
       const technical = el("details", "");
       technical.append(el("summary", "Technical JSON"), output);
-      card.append(label, execute, cancel, download, detailPanel, viz, technical);
+      card.append(
+        label,
+        execute,
+        cancel,
+        download,
+        detailPanel,
+        viz,
+        technical,
+      );
     }
     content.append(card);
   }

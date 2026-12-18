@@ -16,13 +16,22 @@ const codeReview = z
   })
   .strict();
 const standard = z.object({ analysis: z.string().min(1).max(30000) }).strict();
-const research = z.object({ analysis: z.string().min(1).max(30000), citations: z.array(z.string().url()).max(20) }).strict();
+const research = z
+  .object({
+    analysis: z.string().min(1).max(30000),
+    citations: z.array(z.string().url()).max(20),
+  })
+  .strict();
 
 export function modelResponseFormat(agentId: string) {
   const properties: Record<string, unknown> = { analysis: { type: "string" } };
   const required = ["analysis"];
   if (agentId === "researchpilot") {
-    properties.citations = { type: "array", items: { type: "string" }, maxItems: 20 };
+    properties.citations = {
+      type: "array",
+      items: { type: "string" },
+      maxItems: 20,
+    };
     required.push("citations");
   }
   if (agentId === "codepilot") {
@@ -58,18 +67,22 @@ export function parseModelResponse(
   if (agentId === "datapilot") return standard.parse(parsed);
   if (agentId === "researchpilot") {
     const output = research.parse(parsed);
-    const sources = z.object({
-      papers: z.array(z.object({ url: z.string() })),
-      preprints: z.array(z.object({ url: z.string() })),
-      encyclopedia: z.array(z.object({ url: z.string() })),
-    }).parse(evidence);
+    const sources = z
+      .object({
+        papers: z.array(z.object({ url: z.string() })),
+        preprints: z.array(z.object({ url: z.string() })),
+        encyclopedia: z.array(z.object({ url: z.string() })),
+      })
+      .parse(evidence);
     const allowed = new Set([
       ...sources.papers.map((x) => x.url),
       ...sources.preprints.map((x) => x.url),
       ...sources.encyclopedia.map((x) => x.url),
     ]);
     if (output.citations.some((url) => !allowed.has(url)))
-      throw new Error("Research analysis included citations absent from retrieved evidence.");
+      throw new Error(
+        "Research analysis included citations absent from retrieved evidence.",
+      );
     return output;
   }
   const result = codeReview.parse(parsed);
