@@ -31,7 +31,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
+      - name: Formatting diagnostics
+        id: formatting
+        continue-on-error: true
+        run: |
+          pnpm format
+          git diff --no-ext-diff
+          git diff --exit-code
 
       - run: pnpm lint
       - run: pnpm --filter @agent-ai-store/api db:generate
@@ -39,3 +45,6 @@ jobs:
       - run: pnpm --filter @agent-ai-store/api exec prisma migrate deploy
       - run: pnpm test
       - run: pnpm build
+      - name: Enforce formatting gate
+        if: always()
+        run: test "${{ steps.formatting.outcome }}" = success
