@@ -146,3 +146,31 @@ pre {
 .chart-panel svg rect:focus {
   outline: 3px solid #a5b4fc;
 }
+
+.agent-result {
+  margin-top: 16px;
+}
+.agent-result a {
+  color: #a5b4fc;
+  overflow-wrap: anywhere;
+}
+.agent-result article {
+  margin: 10px 0;
+  padding: 14px;
+}
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.table-scroll th,
+.table-scroll td {
+  border-bottom: 1px solid #334155;
+  padding: 8px;
+  text-align: left;
+}
