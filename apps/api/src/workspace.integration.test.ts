@@ -235,6 +235,16 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
           "MODEL_REQUESTED",
           "SUCCEEDED",
         ]);
+        const outsider = await account();
+        expect(
+          (await request("/workspace/executions/" + details.id, "GET", outsider))
+            .status,
+        ).toBe(404);
+        expect(
+          (await request("/workspace/executions/" + details.id, "GET"))
+            .status,
+        ).toBe(401);
+
 
       } finally {
         vi.unstubAllGlobals();

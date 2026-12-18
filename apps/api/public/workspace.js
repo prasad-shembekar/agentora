@@ -178,10 +178,23 @@ async function render() {
     const data = await api("/workspace/executions");
     for (const item of data.runs) {
       const detail = el("details", "");
+      const timeline = el("ol", "");
       detail.append(
         el("summary", item.agentId + " · " + item.status),
+        timeline,
         el("pre", item.output ?? ""),
       );
+      detail.addEventListener("toggle", () => {
+        if (!detail.open || timeline.childElementCount) return;
+        run(async () => {
+          const details = await api("/workspace/executions/" + encodeURIComponent(item.id));
+          for (const event of details.run.events) {
+            timeline.append(
+              el("li", event.phase + " · " + new Date(event.createdAt).toLocaleString()),
+            );
+          }
+        });
+      });
       history.append(detail);
     }
     content.append(history);
