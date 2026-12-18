@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   csvStats,
   githubEvidence,
+  researchEvidence,
   parseCsv,
   parseArxivEntries,
 } from "./tools.js";
@@ -91,6 +92,43 @@ describe("execution tools", () => {
     abort.abort();
     const result = githubEvidence("https://github.com/example/repo/pull/1", abort.signal);
     await expect(result).rejects.toThrow();
+  });
+  it("continues research when Crossref or arXiv is unavailable", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string | URL) => {
+      if (String(url).includes("wikipedia.org")) {
+        return new Response(
+          JSON.stringify({
+            query: {
+              search: [{ title: "Test topic", pageid: 42, snippet: "Useful background" }],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      throw new Error("Provider unreachable");
+    }) as typeof fetch;
+    try {
+      const result = await researchEvidence("test topic");
+      expect(result.encyclopedia).toHaveLength(1);
+      expect(result.papers).toEqual([]);
+      expect(result.preprints).toEqual([]);
+      expect(result.sourceStatus.crossref).toBe("rejected");
+      expect(result.sourceStatus.wikipedia).toBe("fulfilled");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+  it("fails clearly when no research source responds", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("Provider unreachable");
+    }) as typeof fetch;
+    try {
+      await expect(researchEvidence("test topic")).rejects.toThrow("No research sources");
+    } finally {
+      globalThis.fetch = original;
+    }
   });
   it("rejects non-GitHub URLs", async () => {
     await expect(githubEvidence("http://localhost/pull/1")).rejects.toThrow();
