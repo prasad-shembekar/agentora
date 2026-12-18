@@ -203,7 +203,7 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
         }
         const runs = z
           .object({
-            data: z.object({ runs: z.array(z.object({ status: z.string() })) }),
+            data: z.object({ runs: z.array(z.object({ id: z.string(), status: z.string() })) }),
           })
           .parse(
             await (await request("/workspace/executions", "GET", user)).json(),
@@ -211,6 +211,31 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
         expect(runs.filter((run) => run.status === "SUCCEEDED")).toHaveLength(
           3,
         );
+        const details = z
+          .object({
+            data: z.object({
+              run: z.object({
+                id: z.string(),
+                events: z.array(z.object({ phase: z.string() })),
+              }),
+            }),
+          })
+          .parse(
+            await (
+              await request(
+                "/workspace/executions/" + runs[0]?.id,
+                "GET",
+                user,
+              )
+            ).json(),
+          ).data.run;
+        expect(details.events.map((event) => event.phase)).toEqual([
+          "STARTED",
+          "EVIDENCE_COLLECTED",
+          "MODEL_REQUESTED",
+          "SUCCEEDED",
+        ]);
+
       } finally {
         vi.unstubAllGlobals();
       }

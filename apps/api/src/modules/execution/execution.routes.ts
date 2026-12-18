@@ -30,6 +30,22 @@ executionRouter.get("/workspace/executions", async (_req, res) => {
   });
   return res.json({ data: { runs } });
 });
+executionRouter.get("/workspace/executions/:id", async (req, res) => {
+  const id = z.string().min(1).max(100).safeParse(req.params.id);
+  if (!id.success)
+    return res.status(400).json({
+      error: { code: "INVALID_ID", message: "Invalid execution ID." },
+    });
+  const run = await prisma.execution.findFirst({
+    where: { id: id.data, userId: res.locals.auth.userId as string },
+    include: { events: { orderBy: { createdAt: "asc" } } },
+  });
+  if (!run)
+    return res.status(404).json({
+      error: { code: "NOT_FOUND", message: "Execution not found." },
+    });
+  return res.json({ data: { run } });
+});
 executionRouter.post("/workspace/executions", async (req, res) => {
   const parsed = z
     .object({
@@ -63,6 +79,9 @@ executionRouter.post("/workspace/executions", async (req, res) => {
     const run = await prisma.execution.create({
       data: { userId, agentId, status: "RUNNING" },
     });
+    await prisma.executionEvent.create({
+      data: { executionId: run.id, phase: "STARTED" },
+    });
     try {
       const evidence =
         agentId === "datapilot"
@@ -71,10 +90,16 @@ executionRouter.post("/workspace/executions", async (req, res) => {
             ? await githubEvidence(input)
             : await researchEvidence(input);
       controller.signal.throwIfAborted();
+      await prisma.executionEvent.create({
+        data: { executionId: run.id, phase: "EVIDENCE_COLLECTED" },
+      });
       const pref = await prisma.modelPreference.findUnique({
         where: { userId },
       });
       const model = pref?.model ?? "qwen3:4b";
+      await prisma.executionEvent.create({
+        data: { executionId: run.id, phase: "MODEL_REQUESTED" },
+      });
       const response = await fetch("http://127.0.0.1:11434/api/chat", {
         method: "POST",
         redirect: "error",
@@ -119,12 +144,18 @@ executionRouter.post("/workspace/executions", async (req, res) => {
           }),
         },
       });
+      await prisma.executionEvent.create({
+        data: { executionId: run.id, phase: "SUCCEEDED" },
+      });
       return res.json({ data: { run: completed } });
     } catch {
       if (controller.signal.aborted) {
         const cancelled = await prisma.execution.update({
           where: { id: run.id },
           data: { status: "CANCELLED" },
+        });
+        await prisma.executionEvent.create({
+          data: { executionId: run.id, phase: "CANCELLED" },
         });
         return res.json({ data: { run: cancelled } });
       }
@@ -135,6 +166,9 @@ executionRouter.post("/workspace/executions", async (req, res) => {
           output:
             "Execution failed. Check input, external source availability and local Ollama.",
         },
+      });
+      await prisma.executionEvent.create({
+        data: { executionId: run.id, phase: "FAILED" },
       });
       return res.status(502).json({
         error: {
