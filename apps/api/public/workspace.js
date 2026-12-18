@@ -187,6 +187,15 @@ function renderAgentResult(agentId, result) {
     section("Published works (Crossref)", evidence.papers, (paper) => paper.url);
     section("Preprints (arXiv)", evidence.preprints, (paper) => paper.url);
     section("Background (Wikipedia)", evidence.encyclopedia, (entry) => entry.url);
+    if (result.citations?.length) {
+      const citations = el("ul", "");
+      for (const url of result.citations) {
+        const entry = el("li", "");
+        entry.append(externalLink(url, url));
+        citations.append(entry);
+      }
+      panel.append(el("h4", "Citations used"), citations);
+    }
     panel.append(el("p", evidence.limitations));
   }
   return panel;

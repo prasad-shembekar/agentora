@@ -114,10 +114,13 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
           if (target.startsWith("http://127.0.0.1:11434/api/chat")) {
             const body = JSON.parse(String(options?.body));
             const agentId = JSON.parse(body.messages[1].content).agentId;
+            const evidence = JSON.parse(body.messages[1].content).evidence;
             const answer =
               agentId === "codepilot"
                 ? { analysis: "Reviewed one file.", findings: [] }
-                : { analysis: "Analysis based only on supplied evidence." };
+                : agentId === "researchpilot"
+                  ? { analysis: "Analysis based only on supplied evidence.", citations: [evidence.papers[0].url] }
+                  : { analysis: "Analysis based only on supplied evidence." };
             return respond({ message: { content: JSON.stringify(answer) } });
           }
           if (target.startsWith("https://api.github.com/")) {
@@ -198,8 +201,10 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
           expect(result.analysis).toMatch(/evidence|Reviewed/);
           if (agentId === "datapilot") expect(result.evidence.rows).toBe(2);
           if (agentId === "codepilot") expect(result.findings).toEqual([]);
-          if (agentId === "researchpilot")
+          if (agentId === "researchpilot") {
             expect(result.evidence.papers).toHaveLength(1);
+            expect(result.citations).toEqual([result.evidence.papers[0].url]);
+          }
         }
         const runs = z
           .object({
