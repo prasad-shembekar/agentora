@@ -208,5 +208,15 @@ model Execution {
   output String?
   createdAt DateTime @default(now())
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events ExecutionEvent[]
   @@index([userId, createdAt])
+}
+
+model ExecutionEvent {
+  id String @id @default(cuid())
+  executionId String
+  phase String
+  createdAt DateTime @default(now())
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  @@index([executionId, createdAt])
 }

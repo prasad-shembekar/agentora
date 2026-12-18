@@ -13,7 +13,7 @@ import {
   loginSchema,
   registerSchema,
 } from "./identity.schemas.js";
-export const identityRouter = Router();
+export const identityRouter: ReturnType<typeof Router> = Router();
 function parse<T>(schema: z.ZodType<T>, body: unknown): T | null {
   const result = schema.safeParse(body);
   return result.success ? result.data : null;

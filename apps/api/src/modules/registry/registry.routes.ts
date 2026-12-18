@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { agentManifestSchema } from "./manifest.js";
-export const registryRouter = Router();
+export const registryRouter: ReturnType<typeof Router> = Router();
 const createAgentSchema = z
   .object({
     slug: z
@@ -30,14 +30,12 @@ registryRouter.get("/agents", async (req, res) => {
     .safeParse(req.query.pageSize);
   const query = z.string().trim().max(63).optional().safeParse(req.query.q);
   if (!page.success || !pageSize.success || !query.success)
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid search or pagination parameters.",
-        },
-      });
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid search or pagination parameters.",
+      },
+    });
   const where = {
     status: "PUBLISHED" as const,
     ...(query.data
@@ -93,14 +91,12 @@ registryRouter.get("/agents/:agentId", async (req, res) => {
     .max(63)
     .safeParse(req.params.agentId);
   if (!slug.success)
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "INVALID_AGENT_ID",
-          message: "Invalid agent identifier.",
-        },
-      });
+    return res.status(400).json({
+      error: {
+        code: "INVALID_AGENT_ID",
+        message: "Invalid agent identifier.",
+      },
+    });
   const agent = await prisma.agent.findFirst({
     where: { slug: slug.data, status: "PUBLISHED" },
     select: {
@@ -122,11 +118,9 @@ registryRouter.get("/agents/:agentId", async (req, res) => {
     },
   });
   if (!agent)
-    return res
-      .status(404)
-      .json({
-        error: { code: "AGENT_NOT_FOUND", message: "Agent not found." },
-      });
+    return res.status(404).json({
+      error: { code: "AGENT_NOT_FOUND", message: "Agent not found." },
+    });
   return res.json({ data: { agent } });
 });
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 const semver =
-  /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/;
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 const capability = /^[a-z][a-z0-9]*(?::[a-z][a-z0-9_-]*){0,3}$/;
 export const agentManifestSchema = z
   .object({

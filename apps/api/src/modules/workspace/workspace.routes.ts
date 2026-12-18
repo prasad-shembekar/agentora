@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { requireAuth } from "../identity/auth.middleware.js";
 import { catalog, findBuiltin } from "./catalog.js";
-export const workspaceRouter = Router();
+export const workspaceRouter: ReturnType<typeof Router> = Router();
 workspaceRouter.get("/catalog", (_req, res) =>
   res.json({ data: { agents: catalog } }),
 );
@@ -69,14 +69,12 @@ workspaceRouter.put("/workspace/settings", async (req, res) => {
     .strict()
     .safeParse(req.body);
   if (!parsed.success)
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid local model name.",
-        },
-      });
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid local model name.",
+      },
+    });
   const userId = res.locals.auth.userId as string;
   const preference = await prisma.modelPreference.upsert({
     where: { userId },
@@ -84,4 +82,40 @@ workspaceRouter.put("/workspace/settings", async (req, res) => {
     update: { model: parsed.data.model },
   });
   return res.json({ data: { provider: "ollama", model: preference.model } });
+});
+
+workspaceRouter.get("/workspace/ollama", async (_req, res) => {
+  const userId = res.locals.auth.userId as string;
+  const preference = await prisma.modelPreference.findUnique({
+    where: { userId },
+  });
+  const model = preference?.model ?? "qwen3:4b";
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const response = await fetch("http://127.0.0.1:11434/api/tags", {
+      signal: AbortSignal.timeout(5000),
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error("Ollama unavailable");
+    const text = await response.text();
+    if (text.length > 500000) throw new Error("Ollama response too large");
+    const tags = z
+      .object({
+        models: z.array(z.object({ name: z.string() })).max(1000),
+      })
+      .parse(JSON.parse(text));
+    const models = tags.models.map((item) => item.name);
+    return res.json({
+      data: {
+        reachable: true,
+        model,
+        installed: models.includes(model),
+        models,
+      },
+    });
+  } catch {
+    return res.json({
+      data: { reachable: false, model, installed: false, models: [] },
+    });
+  }
 });

@@ -37,6 +37,70 @@ async function api(path, method = "GET", body, retry = true) {
   if (!response.ok) throw new Error(result.error?.message || "Request failed");
   return result.data;
 }
+function renderStatsChart(evidence) {
+  const cols = (evidence?.columns || [])
+    .filter(
+      (column) =>
+        column.numeric &&
+        Number.isFinite(column.mean) &&
+        Number.isFinite(column.min),
+    )
+    .slice(0, 12);
+  const panel = el("section", "");
+  panel.className = "chart-panel";
+  panel.append(el("h3", "Verified CSV statistics"));
+  if (!cols.length) {
+    panel.append(el("p", "No numeric columns to chart."));
+    return panel;
+  }
+  const max = Math.max(1, ...cols.map((x) => Math.abs(x.mean)));
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 600 250");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Mean values for numeric CSV columns");
+  const detail = el("p", "Select a bar to inspect its verified values.");
+  cols.forEach((column, index) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const height = Math.max(2, Math.round((Math.abs(column.mean) / max) * 175));
+    node.setAttribute("x", String(20 + index * (560 / cols.length)));
+    node.setAttribute("y", String(190 - height));
+    node.setAttribute("height", String(height));
+    node.setAttribute("width", String(Math.max(8, 480 / cols.length)));
+    node.setAttribute("fill", "#7a6af4");
+    node.setAttribute("rx", "4");
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("aria-label", column.name + ": mean " + column.mean);
+    const update = () => {
+      detail.textContent =
+        column.name +
+        " · count " +
+        column.count +
+        " · mean " +
+        column.mean.toFixed(3) +
+        " · min " +
+        column.min +
+        " · max " +
+        column.max;
+    };
+    node.addEventListener("click", update);
+    node.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") update();
+    });
+    svg.append(node);
+    const label = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "text",
+    );
+    label.setAttribute("x", String(20 + index * (560 / cols.length)));
+    label.setAttribute("y", "220");
+    label.setAttribute("fill", "#e2e8f0");
+    label.setAttribute("font-size", "11");
+    label.textContent = column.name.slice(0, 12);
+    svg.append(label);
+  });
+  panel.append(svg, detail);
+  return panel;
+}
 function el(tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -87,6 +151,17 @@ async function render() {
         status("Model preference saved.");
       }),
     );
+    const local = await api("/workspace/ollama");
+    const readiness = el(
+      "p",
+      local.reachable
+        ? (local.installed ? "Ollama ready: " : "Model not installed: ") +
+            local.model
+        : "Ollama is not running. Start it locally and download the chosen model.",
+    );
+    const hint = el("code", "ollama pull " + data.model);
+    panel.append(readiness);
+    if (!local.installed) panel.append(hint);
     content.append(panel);
     return;
   }
@@ -103,10 +178,30 @@ async function render() {
     const data = await api("/workspace/executions");
     for (const item of data.runs) {
       const detail = el("details", "");
+      const timeline = el("ol", "");
       detail.append(
         el("summary", item.agentId + " · " + item.status),
+        timeline,
         el("pre", item.output ?? ""),
       );
+      detail.addEventListener("toggle", () => {
+        if (!detail.open || timeline.childElementCount) return;
+        run(async () => {
+          const details = await api(
+            "/workspace/executions/" + encodeURIComponent(item.id),
+          );
+          for (const event of details.run.events) {
+            timeline.append(
+              el(
+                "li",
+                event.phase +
+                  " · " +
+                  new Date(event.createdAt).toLocaleString(),
+              ),
+            );
+          }
+        });
+      });
       history.append(detail);
     }
     content.append(history);
@@ -142,7 +237,7 @@ async function render() {
       const label = el(
         "label",
         agent.id === "datapilot"
-          ? "Paste simple numeric CSV"
+          ? "Paste CSV data"
           : agent.id === "codepilot"
             ? "Public GitHub PR URL"
             : "Research topic",
@@ -150,6 +245,7 @@ async function render() {
       const input = el("textarea", "");
       label.append(input);
       const output = el("pre", "");
+      const viz = el("div", "");
       const execute = button("Run agent", async () => {
         execute.disabled = true;
         output.textContent = "Running…";
@@ -158,18 +254,50 @@ async function render() {
             agentId: agent.id,
             input: input.value,
           });
-          output.textContent = JSON.stringify(
-            JSON.parse(data.run.output),
-            null,
-            2,
-          );
+          const result =
+            data.run.status === "CANCELLED"
+              ? null
+              : JSON.parse(data.run.output);
+          output.textContent = result
+            ? JSON.stringify(result, null, 2)
+            : "Execution cancelled.";
+          viz.replaceChildren();
+          if (agent.id === "datapilot" && result)
+            viz.append(renderStatsChart(result.evidence));
         } catch (error) {
           output.textContent = error.message;
         } finally {
           execute.disabled = false;
         }
       });
-      card.append(label, execute, output);
+      const cancel = button("Cancel active run", async () => {
+        await api("/workspace/executions/cancel", "POST");
+        status("Cancellation requested.");
+      });
+      const download = button("Download result", () => {
+        const url = URL.createObjectURL(
+          new Blob([output.textContent], { type: "text/plain" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = agent.id + "-result.txt";
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+      if (agent.id === "datapilot") {
+        const file = el("input", "");
+        file.type = "file";
+        file.accept = ".csv,text/csv";
+        file.onchange = () =>
+          run(async () => {
+            const selected = file.files[0];
+            if (!selected) return;
+            if (selected.size > 100000) throw new Error("CSV is too large.");
+            input.value = await selected.text();
+          });
+        card.append(file);
+      }
+      card.append(label, execute, cancel, download, viz, output);
     }
     content.append(card);
   }

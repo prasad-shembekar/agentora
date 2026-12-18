@@ -127,3 +127,22 @@ pre {
   max-height: 420px;
   overflow: auto;
 }
+
+.chart-panel {
+  margin-top: 20px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 16px;
+}
+.chart-panel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 270px;
+}
+.chart-panel svg rect {
+  cursor: pointer;
+}
+.chart-panel svg rect:focus {
+  outline: 3px solid #a5b4fc;
+}
