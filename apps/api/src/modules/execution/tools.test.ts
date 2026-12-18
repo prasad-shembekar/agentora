@@ -10,8 +10,8 @@ describe("execution tools", () => {
     expect(csvStats("x,y\n1,a\n3,b")).toEqual({
       rows: 2,
       columns: [
-        { name: "x", numeric: true, count: 2, min: 1, max: 3, mean: 2 },
-        { name: "y", numeric: false },
+        { name: "x", numeric: true, count: 2, missing: 0, median: 2, standardDeviation: 1, min: 1, max: 3, mean: 2 },
+        { name: "y", numeric: false, missing: 0 },
       ],
     }));
   it("supports quoted commas, escaped quotes and multiline fields", () => {
@@ -35,6 +35,54 @@ describe("execution tools", () => {
         abstract: "An abstract.",
       },
     ]);
+  });
+  it("reports missing data and robust distribution statistics", () => {
+    const result = csvStats("value,group\n1,a\n,\n5,c");
+    expect(result.rows).toBe(3);
+    expect(result.columns[0]).toMatchObject({
+      name: "value", count: 2, missing: 1, median: 3, mean: 3,
+    });
+    expect(result.columns[1]).toMatchObject({
+      name: "group", numeric: false, missing: 1,
+    });
+  });
+  it("supports CR-only CSV and rejects extra columns", () => {
+    expect(csvStats("value\r3\r4").rows).toBe(2);
+    expect(() => csvStats("x,y\n1,2,3")).toThrow();
+  });
+  it("paginates GitHub PR file evidence and flags partial diffs", async () => {
+    const original = globalThis.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string | URL) => {
+      const target = String(url);
+      calls.push(target);
+      const content = !target.includes("/files?")
+        ? { title: "Example change", changed_files: 30 }
+        : target.includes("page=1")
+          ? Array.from({ length: 25 }, (_, i) => ({
+              filename: "src/file" + i + ".ts",
+              patch: "+export const value = " + i,
+              additions: 1,
+              deletions: 0,
+              status: "modified",
+            }))
+          : Array.from({ length: 5 }, (_, i) => ({
+              filename: "src/extra" + i + ".ts",
+              patch: "+export const extra = " + i,
+              additions: 1,
+              deletions: 0,
+              status: "modified",
+            }));
+      return new Response(JSON.stringify(content), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const result = await githubEvidence("https://github.com/test/repo/pull/12");
+      expect(result.reviewedFileCount).toBe(30);
+      expect(result.reviewIsPartial).toBe(false);
+      expect(calls.some((url) => url.includes("page=2"))).toBe(true);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
   it("rejects malformed rows", () =>
     expect(() => csvStats("a,b\n1")).toThrow());
