@@ -26,6 +26,33 @@ describe("structured model responses", () => {
       ),
     ).toThrow();
   });
+  it("only permits research citations from retrieved sources", () => {
+    const evidence = {
+      papers: [{ url: "https://doi.org/10.1/example" }],
+      preprints: [],
+      encyclopedia: [],
+    };
+    expect(
+      parseModelResponse(
+        "researchpilot",
+        JSON.stringify({
+          analysis: "One paper retrieved.",
+          citations: ["https://doi.org/10.1/example"],
+        }),
+        evidence,
+      ),
+    ).toHaveProperty("citations");
+    expect(() =>
+      parseModelResponse(
+        "researchpilot",
+        JSON.stringify({
+          analysis: "False",
+          citations: ["https://example.com/fake"],
+        }),
+        evidence,
+      ),
+    ).toThrow();
+  });
   it("rejects invented findings and extra JSON keys", () => {
     expect(() =>
       parseModelResponse("datapilot", '{"analysis":"ok","extra":1}', {}),

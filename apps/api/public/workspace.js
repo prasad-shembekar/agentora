@@ -101,6 +101,159 @@ function renderStatsChart(evidence) {
   panel.append(svg, detail);
   return panel;
 }
+function externalLink(label, address) {
+  const node = document.createElement("a");
+  const destination = new URL(address);
+  if (destination.protocol !== "https:")
+    throw new Error("Unsafe external link.");
+  node.href = destination.href;
+  node.target = "_blank";
+  node.rel = "noopener noreferrer";
+  node.textContent = label;
+  return node;
+}
+function renderAgentResult(agentId, result) {
+  const panel = el("section", "");
+  panel.className = "agent-result";
+  panel.append(
+    el("h3", "Agent analysis"),
+    el("p", result.analysis || "No analysis returned."),
+  );
+  if (agentId === "datapilot") {
+    const evidence = result.evidence;
+    panel.append(el("h3", "Verified data overview"));
+    panel.append(
+      el(
+        "p",
+        evidence.rows + " data rows · " + evidence.columns.length + " columns",
+      ),
+    );
+    const table = el("table", "");
+    const head = el("tr", "");
+    for (const label of [
+      "Column",
+      "Count",
+      "Missing",
+      "Min",
+      "Max",
+      "Mean",
+      "Median",
+      "Std. dev.",
+    ])
+      head.append(el("th", label));
+    table.append(head);
+    for (const column of evidence.columns) {
+      const row = el("tr", "");
+      for (const value of [
+        column.name,
+        column.count ?? "—",
+        column.missing ?? 0,
+        column.min ?? "—",
+        column.max ?? "—",
+        column.mean ?? "—",
+        column.median ?? "—",
+        column.standardDeviation ?? "—",
+      ])
+        row.append(el("td", String(value)));
+      table.append(row);
+    }
+    const scroll = el("div", "");
+    scroll.className = "table-scroll";
+    scroll.append(table);
+    panel.append(scroll);
+  }
+  if (agentId === "codepilot") {
+    const evidence = result.evidence;
+    panel.append(
+      el("h3", "PR review coverage"),
+      el(
+        "p",
+        evidence.reviewedFileCount +
+          " of " +
+          evidence.changedFiles +
+          " changed files inspected.",
+      ),
+    );
+    if (evidence.reviewIsPartial)
+      panel.append(
+        el(
+          "p",
+          "Partial review: some files or patches were unavailable or truncated.",
+        ),
+      );
+    const findings = result.findings || [];
+    panel.append(el("h3", findings.length + " review findings"));
+    if (!findings.length)
+      panel.append(
+        el(
+          "p",
+          "No findings were identified in the supplied evidence. This does not guarantee the absence of defects.",
+        ),
+      );
+    for (const finding of findings) {
+      const card = el("article", "");
+      card.append(
+        el("strong", finding.severity.toUpperCase() + " · " + finding.file),
+        el("p", finding.description),
+        el("p", "Recommendation: " + finding.recommendation),
+      );
+      panel.append(card);
+    }
+  }
+  if (agentId === "researchpilot") {
+    const evidence = result.evidence;
+    panel.append(el("h3", "Source-backed research"));
+    const sourceCount =
+      evidence.papers.length +
+      evidence.encyclopedia.length +
+      evidence.preprints.length;
+    panel.append(
+      el(
+        "p",
+        sourceCount +
+          " sources retrieved. Check originals before citing claims.",
+      ),
+    );
+    const section = (heading, records, address) => {
+      if (!records.length) return;
+      const list = el("ul", "");
+      for (const record of records) {
+        const item = el("li", "");
+        const url = address(record);
+        const label = record.title || "Untitled source";
+        if (url) item.append(externalLink(label, url));
+        else item.append(el("span", label));
+        if (record.year) item.append(el("span", " (" + record.year + ")"));
+        if (record.doi) item.append(el("span", " · DOI: " + record.doi));
+        if (record.abstract) item.append(el("p", record.abstract));
+        list.append(item);
+      }
+      panel.append(el("h4", heading), list);
+    };
+    section(
+      "Published works (Crossref)",
+      evidence.papers,
+      (paper) => paper.url,
+    );
+    section("Preprints (arXiv)", evidence.preprints, (paper) => paper.url);
+    section(
+      "Background (Wikipedia)",
+      evidence.encyclopedia,
+      (entry) => entry.url,
+    );
+    if (result.citations?.length) {
+      const citations = el("ul", "");
+      for (const url of result.citations) {
+        const entry = el("li", "");
+        entry.append(externalLink(url, url));
+        citations.append(entry);
+      }
+      panel.append(el("h4", "Citations used"), citations);
+    }
+    panel.append(el("p", evidence.limitations));
+  }
+  return panel;
+}
 function el(tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -246,6 +399,7 @@ async function render() {
       label.append(input);
       const output = el("pre", "");
       const viz = el("div", "");
+      const detailPanel = el("div", "");
       const execute = button("Run agent", async () => {
         execute.disabled = true;
         output.textContent = "Running…";
@@ -262,6 +416,8 @@ async function render() {
             ? JSON.stringify(result, null, 2)
             : "Execution cancelled.";
           viz.replaceChildren();
+          detailPanel.replaceChildren();
+          if (result) detailPanel.append(renderAgentResult(agent.id, result));
           if (agent.id === "datapilot" && result)
             viz.append(renderStatsChart(result.evidence));
         } catch (error) {
@@ -297,7 +453,17 @@ async function render() {
           });
         card.append(file);
       }
-      card.append(label, execute, cancel, download, viz, output);
+      const technical = el("details", "");
+      technical.append(el("summary", "Technical JSON"), output);
+      card.append(
+        label,
+        execute,
+        cancel,
+        download,
+        detailPanel,
+        viz,
+        technical,
+      );
     }
     content.append(card);
   }
