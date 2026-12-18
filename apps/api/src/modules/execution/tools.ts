@@ -4,7 +4,7 @@ export function parseCsv(input: string): string[][] {
   let field = "";
   let quoted = false;
   let closed = false;
-  const source = input.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  const source = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   for (let i = 0; i < source.length; i++) {
     const ch = source[i];
     if (quoted) {
@@ -43,6 +43,7 @@ export function csvStats(input: string) {
     !lines.length ||
     lines.length > 5000 ||
     headers.length > 50 ||
+    headers.length === 0 ||
     headers.some((x) => !x) ||
     new Set(headers).size !== headers.length
   )
@@ -55,17 +56,28 @@ export function csvStats(input: string) {
     columns: headers.map((name, i) => {
       const values = rows.map((row) => row[i] ?? "");
       const numbers = values.filter((x) => x !== "").map(Number);
+      const missing = values.length - numbers.length;
       if (!numbers.length || numbers.some((x) => !Number.isFinite(x)))
-        return { name, numeric: false };
+        return { name, numeric: false, missing };
       const sum = numbers.reduce((a, b) => a + b, 0);
       if (!Number.isFinite(sum)) throw new Error("Numeric overflow.");
+      const sorted = [...numbers].sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      const median = sorted.length % 2
+        ? sorted[middle]
+        : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+      const mean = sum / numbers.length;
+      const variance = numbers.reduce((acc, value) => acc + (value - mean) ** 2, 0) / numbers.length;
       return {
         name,
         numeric: true,
         count: numbers.length,
+        missing,
+        median,
+        standardDeviation: Math.sqrt(variance),
         min: Math.min(...numbers),
         max: Math.max(...numbers),
-        mean: sum / numbers.length,
+        mean,
       };
     }),
   };
@@ -118,16 +130,44 @@ export async function githubEvidence(input: string) {
     "/pulls/" +
     match[3];
   const pr = await json(base);
-  const files = await json(base + "/files?per_page=20");
-  if (!Array.isArray(files)) throw new Error("Unexpected GitHub response.");
+  const changedFiles = Number(pr.changed_files);
+  if (!Number.isInteger(changedFiles) || changedFiles < 0)
+    throw new Error("GitHub returned an invalid changed-file count.");
+  const files: unknown[] = [];
+  const limit = 100;
+  for (let page = 1; page <= 4 && files.length < limit; page++) {
+    const next: unknown = await json(
+      base + "/files?per_page=25&page=" + page,
+    );
+    if (!Array.isArray(next)) throw new Error("Unexpected GitHub file list.");
+    files.push(...next);
+    if (next.length < 25) break;
+  }
+  const reviewedFiles = files.slice(0, limit).map((value) => {
+    if (typeof value !== "object" || value === null)
+      throw new Error("Invalid GitHub file metadata.");
+    const file = value as Record<string, unknown>;
+    const filename = String(file.filename ?? "").slice(0, 400);
+    const patch = typeof file.patch === "string" ? file.patch : "";
+    if (!filename) throw new Error("GitHub omitted a filename.");
+    return {
+      filename,
+      status: String(file.status ?? "unknown").slice(0, 30),
+      additions: Number(file.additions ?? 0),
+      deletions: Number(file.deletions ?? 0),
+      patch: patch.slice(0, 1800),
+      patchTruncated: patch.length > 1800 || !patch,
+    };
+  });
   return {
     url: input.trim(),
-    title: String(pr.title).slice(0, 500),
-    changedFiles: pr.changed_files,
-    reviewedFiles: files.slice(0, 20).map((f) => ({
-      filename: String(f.filename),
-      patch: String(f.patch ?? "").slice(0, 2500),
-    })),
+    title: String(pr.title ?? "Untitled PR").slice(0, 500),
+    changedFiles,
+    reviewedFileCount: reviewedFiles.length,
+    reviewIsPartial: changedFiles > reviewedFiles.length ||
+      reviewedFiles.some((file) => file.patchTruncated),
+    limitations: "Only supplied public GitHub diffs are reviewed; missing or truncated patches cannot be evaluated.",
+    reviewedFiles,
   };
 }
 export async function researchEvidence(input: string) {
