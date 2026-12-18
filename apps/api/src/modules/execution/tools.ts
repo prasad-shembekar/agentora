@@ -103,10 +103,10 @@ export async function boundedJson(response: Response) {
     await reader.cancel();
   }
 }
-async function json(url: string) {
+async function json(url: string, signal?: AbortSignal) {
   return boundedJson(
     await fetch(url, {
-      signal: AbortSignal.timeout(15000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
       redirect: "error",
       headers: {
         Accept: "application/json",
@@ -115,7 +115,7 @@ async function json(url: string) {
     }),
   );
 }
-export async function githubEvidence(input: string) {
+export async function githubEvidence(input: string, signal?: AbortSignal) {
   const match =
     /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/([1-9][0-9]*)\/?$/.exec(
       input.trim(),
@@ -129,7 +129,7 @@ export async function githubEvidence(input: string) {
     match[2] +
     "/pulls/" +
     match[3];
-  const pr = await json(base);
+  const pr = await json(base, signal);
   const changedFiles = Number(pr.changed_files);
   if (!Number.isInteger(changedFiles) || changedFiles < 0)
     throw new Error("GitHub returned an invalid changed-file count.");
@@ -138,6 +138,7 @@ export async function githubEvidence(input: string) {
   for (let page = 1; page <= 4 && files.length < limit; page++) {
     const next: unknown = await json(
       base + "/files?per_page=25&page=" + page,
+      signal,
     );
     if (!Array.isArray(next)) throw new Error("Unexpected GitHub file list.");
     files.push(...next);
@@ -170,7 +171,7 @@ export async function githubEvidence(input: string) {
     reviewedFiles,
   };
 }
-export async function researchEvidence(input: string) {
+export async function researchEvidence(input: string, signal?: AbortSignal) {
   const topic = input.trim().slice(0, 300);
   const crossref = new URL("https://api.crossref.org/works");
   crossref.searchParams.set("query", topic);
@@ -184,9 +185,9 @@ export async function researchEvidence(input: string) {
     format: "json",
   }).toString();
   const [crossrefResult, wikiResult, arxivResult] = await Promise.allSettled([
-    json(crossref.toString()),
-    json(wiki.toString()),
-    arxivEvidence(topic),
+    json(crossref.toString(), signal),
+    json(wiki.toString(), signal),
+    arxivEvidence(topic, signal),
   ]);
   const items = crossrefResult.status === "fulfilled"
     ? crossrefResult.value?.message?.items
@@ -213,6 +214,7 @@ export async function researchEvidence(input: string) {
       }))
     : [];
   const preprints = arxivResult.status === "fulfilled" ? arxivResult.value : [];
+  signal?.throwIfAborted();
   if (!papers.length && !encyclopedia.length && !preprints.length)
     throw new Error("No research sources found. Try a broader topic or retry.");
   return {
@@ -256,7 +258,7 @@ export function parseArxivEntries(xml: string) {
     }))
     .filter((entry) => /^https?:\/\/arxiv\.org\/abs\//.test(entry.url));
 }
-async function arxivEvidence(query: string) {
+async function arxivEvidence(query: string, signal?: AbortSignal) {
   const url = new URL("https://export.arxiv.org/api/query");
   url.searchParams.set(
     "search_query",

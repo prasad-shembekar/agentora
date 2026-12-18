@@ -86,6 +86,12 @@ describe("execution tools", () => {
   });
   it("rejects malformed rows", () =>
     expect(() => csvStats("a,b\n1")).toThrow());
+  it("rejects an already aborted GitHub evidence request", async () => {
+    const abort = new AbortController();
+    abort.abort();
+    const result = githubEvidence("https://github.com/example/repo/pull/1", abort.signal);
+    await expect(result).rejects.toThrow();
+  });
   it("rejects non-GitHub URLs", async () => {
     await expect(githubEvidence("http://localhost/pull/1")).rejects.toThrow();
   });

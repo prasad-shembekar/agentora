@@ -87,8 +87,8 @@ executionRouter.post("/workspace/executions", async (req, res) => {
         agentId === "datapilot"
           ? csvStats(input)
           : agentId === "codepilot"
-            ? await githubEvidence(input)
-            : await researchEvidence(input);
+            ? await githubEvidence(input, controller.signal)
+            : await researchEvidence(input, controller.signal);
       controller.signal.throwIfAborted();
       await prisma.executionEvent.create({
         data: { executionId: run.id, phase: "EVIDENCE_COLLECTED" },
