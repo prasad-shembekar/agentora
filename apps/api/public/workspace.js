@@ -187,10 +187,17 @@ async function render() {
       detail.addEventListener("toggle", () => {
         if (!detail.open || timeline.childElementCount) return;
         run(async () => {
-          const details = await api("/workspace/executions/" + encodeURIComponent(item.id));
+          const details = await api(
+            "/workspace/executions/" + encodeURIComponent(item.id),
+          );
           for (const event of details.run.events) {
             timeline.append(
-              el("li", event.phase + " · " + new Date(event.createdAt).toLocaleString()),
+              el(
+                "li",
+                event.phase +
+                  " · " +
+                  new Date(event.createdAt).toLocaleString(),
+              ),
             );
           }
         });

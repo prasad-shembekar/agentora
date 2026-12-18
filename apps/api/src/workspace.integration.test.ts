@@ -203,7 +203,9 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
         }
         const runs = z
           .object({
-            data: z.object({ runs: z.array(z.object({ id: z.string(), status: z.string() })) }),
+            data: z.object({
+              runs: z.array(z.object({ id: z.string(), status: z.string() })),
+            }),
           })
           .parse(
             await (await request("/workspace/executions", "GET", user)).json(),
@@ -222,11 +224,7 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
           })
           .parse(
             await (
-              await request(
-                "/workspace/executions/" + runs[0]?.id,
-                "GET",
-                user,
-              )
+              await request("/workspace/executions/" + runs[0]?.id, "GET", user)
             ).json(),
           ).data.run;
         expect(details.events.map((event) => event.phase)).toEqual([
@@ -237,15 +235,17 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
         ]);
         const outsider = await account();
         expect(
-          (await request("/workspace/executions/" + details.id, "GET", outsider))
-            .status,
+          (
+            await request(
+              "/workspace/executions/" + details.id,
+              "GET",
+              outsider,
+            )
+          ).status,
         ).toBe(404);
         expect(
-          (await request("/workspace/executions/" + details.id, "GET"))
-            .status,
+          (await request("/workspace/executions/" + details.id, "GET")).status,
         ).toBe(401);
-
-
       } finally {
         vi.unstubAllGlobals();
       }
