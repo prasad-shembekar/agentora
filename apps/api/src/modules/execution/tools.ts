@@ -276,7 +276,9 @@ async function arxivEvidence(query: string, signal?: AbortSignal) {
   url.searchParams.set("start", "0");
   url.searchParams.set("max_results", "5");
   const response = await fetch(url, {
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000),
     redirect: "error",
     headers: {
       Accept: "application/atom+xml",
