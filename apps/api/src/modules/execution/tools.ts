@@ -63,11 +63,14 @@ export function csvStats(input: string) {
       if (!Number.isFinite(sum)) throw new Error("Numeric overflow.");
       const sorted = [...numbers].sort((a, b) => a - b);
       const middle = Math.floor(sorted.length / 2);
-      const median = sorted.length % 2
-        ? sorted[middle]
-        : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+      const median =
+        sorted.length % 2
+          ? sorted[middle]
+          : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
       const mean = sum / numbers.length;
-      const variance = numbers.reduce((acc, value) => acc + (value - mean) ** 2, 0) / numbers.length;
+      const variance =
+        numbers.reduce((acc, value) => acc + (value - mean) ** 2, 0) /
+        numbers.length;
       return {
         name,
         numeric: true,
@@ -106,7 +109,9 @@ export async function boundedJson(response: Response) {
 async function json(url: string, signal?: AbortSignal) {
   return boundedJson(
     await fetch(url, {
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+        : AbortSignal.timeout(15000),
       redirect: "error",
       headers: {
         Accept: "application/json",
@@ -165,9 +170,11 @@ export async function githubEvidence(input: string, signal?: AbortSignal) {
     title: String(pr.title ?? "Untitled PR").slice(0, 500),
     changedFiles,
     reviewedFileCount: reviewedFiles.length,
-    reviewIsPartial: changedFiles > reviewedFiles.length ||
+    reviewIsPartial:
+      changedFiles > reviewedFiles.length ||
       reviewedFiles.some((file) => file.patchTruncated),
-    limitations: "Only supplied public GitHub diffs are reviewed; missing or truncated patches cannot be evaluated.",
+    limitations:
+      "Only supplied public GitHub diffs are reviewed; missing or truncated patches cannot be evaluated.",
     reviewedFiles,
   };
 }
@@ -189,21 +196,23 @@ export async function researchEvidence(input: string, signal?: AbortSignal) {
     json(wiki.toString(), signal),
     arxivEvidence(topic, signal),
   ]);
-  const items = crossrefResult.status === "fulfilled"
-    ? crossrefResult.value?.message?.items
-    : [];
+  const items =
+    crossrefResult.status === "fulfilled"
+      ? crossrefResult.value?.message?.items
+      : [];
   const papers = Array.isArray(items)
     ? items.slice(0, 8).map((paper, index) => ({
         id: index + 1,
         title: String(paper.title?.[0] ?? "Untitled").slice(0, 500),
         doi: String(paper.DOI ?? "").slice(0, 150),
-        url: paper.DOI ? "https://doi.org/" + encodeURIComponent(String(paper.DOI)) : "",
+        url: paper.DOI
+          ? "https://doi.org/" + encodeURIComponent(String(paper.DOI))
+          : "",
         year: paper.published?.["date-parts"]?.[0]?.[0] ?? null,
       }))
     : [];
-  const entries = wikiResult.status === "fulfilled"
-    ? wikiResult.value?.query?.search
-    : [];
+  const entries =
+    wikiResult.status === "fulfilled" ? wikiResult.value?.query?.search : [];
   const encyclopedia = Array.isArray(entries)
     ? entries.slice(0, 5).map((entry) => ({
         title: String(entry.title ?? "").slice(0, 300),
@@ -267,7 +276,7 @@ async function arxivEvidence(query: string, signal?: AbortSignal) {
   url.searchParams.set("start", "0");
   url.searchParams.set("max_results", "5");
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(15000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     redirect: "error",
     headers: {
       Accept: "application/atom+xml",

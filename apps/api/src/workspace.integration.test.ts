@@ -119,7 +119,10 @@ describe.skipIf(process.env.RUN_DB_INTEGRATION !== "1")(
               agentId === "codepilot"
                 ? { analysis: "Reviewed one file.", findings: [] }
                 : agentId === "researchpilot"
-                  ? { analysis: "Analysis based only on supplied evidence.", citations: [evidence.papers[0].url] }
+                  ? {
+                      analysis: "Analysis based only on supplied evidence.",
+                      citations: [evidence.papers[0].url],
+                    }
                   : { analysis: "Analysis based only on supplied evidence." };
             return respond({ message: { content: JSON.stringify(answer) } });
           }
