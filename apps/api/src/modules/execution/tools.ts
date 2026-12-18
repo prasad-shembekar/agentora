@@ -171,42 +171,62 @@ export async function githubEvidence(input: string) {
   };
 }
 export async function researchEvidence(input: string) {
-  const url = new URL("https://api.crossref.org/works");
-  url.searchParams.set("query", input.slice(0, 500));
-  url.searchParams.set("rows", "5");
-  const result = await json(url.toString());
-  const items = result.message?.items;
-  if (!Array.isArray(items)) throw new Error("Unexpected research response.");
-  const papers = items.map((x, i) => ({
-    id: i + 1,
-    title: String(x.title?.[0] ?? "Untitled"),
-    doi: String(x.DOI ?? ""),
-    year: x.published?.["date-parts"]?.[0]?.[0] ?? null,
-  }));
+  const topic = input.trim().slice(0, 300);
+  const crossref = new URL("https://api.crossref.org/works");
+  crossref.searchParams.set("query", topic);
+  crossref.searchParams.set("rows", "8");
   const wiki = new URL("https://en.wikipedia.org/w/api.php");
   wiki.search = new URLSearchParams({
     action: "query",
     list: "search",
-    srsearch: input.slice(0, 500),
+    srsearch: topic,
     srlimit: "5",
     format: "json",
   }).toString();
-  const encyclopedia = await json(wiki.toString()).catch(() => null);
-  const entries = encyclopedia?.query?.search;
+  const [crossrefResult, wikiResult, arxivResult] = await Promise.allSettled([
+    json(crossref.toString()),
+    json(wiki.toString()),
+    arxivEvidence(topic),
+  ]);
+  const items = crossrefResult.status === "fulfilled"
+    ? crossrefResult.value?.message?.items
+    : [];
+  const papers = Array.isArray(items)
+    ? items.slice(0, 8).map((paper, index) => ({
+        id: index + 1,
+        title: String(paper.title?.[0] ?? "Untitled").slice(0, 500),
+        doi: String(paper.DOI ?? "").slice(0, 150),
+        url: paper.DOI ? "https://doi.org/" + encodeURIComponent(String(paper.DOI)) : "",
+        year: paper.published?.["date-parts"]?.[0]?.[0] ?? null,
+      }))
+    : [];
+  const entries = wikiResult.status === "fulfilled"
+    ? wikiResult.value?.query?.search
+    : [];
+  const encyclopedia = Array.isArray(entries)
+    ? entries.slice(0, 5).map((entry) => ({
+        title: String(entry.title ?? "").slice(0, 300),
+        url: "https://en.wikipedia.org/?curid=" + Number(entry.pageid),
+        snippet: String(entry.snippet ?? "")
+          .replace(/<[^>]*>/g, "")
+          .slice(0, 1000),
+      }))
+    : [];
+  const preprints = arxivResult.status === "fulfilled" ? arxivResult.value : [];
+  if (!papers.length && !encyclopedia.length && !preprints.length)
+    throw new Error("No research sources found. Try a broader topic or retry.");
   return {
+    query: topic,
     papers,
-    encyclopedia: Array.isArray(entries)
-      ? entries.slice(0, 5).map((entry) => ({
-          title: String(entry.title).slice(0, 300),
-          url: "https://en.wikipedia.org/?curid=" + Number(entry.pageid),
-          snippet: String(entry.snippet ?? "")
-            .replace(/<[^>]*>/g, "")
-            .slice(0, 1000),
-        }))
-      : [],
-    preprints: await arxivEvidence(input).catch(() => []),
+    encyclopedia,
+    preprints,
+    sourceStatus: {
+      crossref: crossrefResult.status,
+      wikipedia: wikiResult.status,
+      arxiv: arxivResult.status,
+    },
     limitations:
-      "Crossref metadata, Wikipedia search snippets and arXiv abstracts; neither peer review nor scientific conclusions are independently verified.",
+      "Crossref metadata, Wikipedia snippets and arXiv abstracts are not full papers. Independent fact-checking and source reading are necessary.",
   };
 }
 
